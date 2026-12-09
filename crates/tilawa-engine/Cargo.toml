@@ -1,0 +1,8 @@
+[package]
+name = "tilawa-engine"
+description = "A Rust port of the Tilawa recitation engine (@tilawa/core): no FFI, no Flutter"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]

@@ -1,0 +1,4 @@
+# The Rust side: the engine port (crates/) and the Flutter bridge crate (rust/).
+[workspace]
+resolver = "3"
+members = ["crates/tilawa-engine", "rust"]
