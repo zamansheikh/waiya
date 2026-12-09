@@ -47,3 +47,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // ONNX Runtime for the Rust engine: crates/tilawa-ort loads libonnxruntime.so from this AAR. Keep the version in
+    // step with tools/fetch-ort.sh and parity/package.json.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.30.0")
+}

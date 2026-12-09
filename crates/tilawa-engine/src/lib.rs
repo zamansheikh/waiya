@@ -6,8 +6,10 @@
 //! The port is a faithful translation of upstream's TypeScript, checked against upstream's own output (`docs/PLAN.md`,
 //! "Porting rules" and "Checking the port"). [`js`] holds the JavaScript number semantics the translation keeps.
 
+pub mod bench;
 pub mod js;
 pub mod listener;
+pub mod model;
 
 /// This port's version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

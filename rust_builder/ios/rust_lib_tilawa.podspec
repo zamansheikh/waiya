@@ -10,7 +10,7 @@ Pod::Spec.new do |s|
 A new Flutter FFI plugin project.
                        DESC
   s.homepage         = 'http://example.com'
-  s.license          = { :file => '../LICENSE' }
+  s.license          = { :type => 'MIT', :file => '../../LICENSE' }
   s.author           = { 'Your Company' => 'email@example.com' }
 
   # This will ensure the source files in Classes/ are included in the native
@@ -20,7 +20,12 @@ A new Flutter FFI plugin project.
   s.source           = { :path => '.' }
   s.source_files = 'Classes/**/*'
   s.dependency 'Flutter'
-  s.platform = :ios, '11.0'
+  # ONNX Runtime for the engine: Microsoft's static xcframework, put here by tools/fetch-ort-ios.sh. The Rust crate
+  # finds it through ORT_IOS_XCFWK_PATH (set in the script phase below); CocoaPods links the right slice.
+  s.platform = :ios, '15.1'
+  s.vendored_frameworks = 'Frameworks/onnxruntime.xcframework'
+  s.frameworks = 'CoreML', 'Foundation', 'UIKit', 'Network'
+  s.libraries = 'c++'
 
   # Flutter.framework does not contain a i386 slice.
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386' }
@@ -29,7 +34,7 @@ A new Flutter FFI plugin project.
   s.script_phase = {
     :name => 'Build Rust library',
     # First argument is relative path to the `rust` folder, second is name of rust library
-    :script => 'sh "$PODS_TARGET_SRCROOT/../cargokit/build_pod.sh" ../../rust rust_lib_tilawa',
+    :script => 'ORT_IOS_XCFWK_PATH="$PODS_TARGET_SRCROOT/Frameworks/onnxruntime.xcframework" sh "$PODS_TARGET_SRCROOT/../cargokit/build_pod.sh" ../../rust rust_lib_tilawa',
     :execution_position => :before_compile,
     :input_files => ['${BUILT_PRODUCTS_DIR}/cargokit_phony'],
     # Let XCode know that the static library referenced in -force_load below is
@@ -38,8 +43,11 @@ A new Flutter FFI plugin project.
   }
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
-    # Flutter.framework does not contain a i386 slice.
-    'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386',
+    # Flutter.framework has no i386 slice, and ort can't link ONNX Runtime for the Intel simulator
+    # (x86_64-apple-ios); simulators here are Apple silicon.
+    'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386 x86_64',
     'OTHER_LDFLAGS' => '-force_load ${BUILT_PRODUCTS_DIR}/librust_lib_tilawa.a',
   }
+  # The app can't have an Intel simulator slice either, with none here to link.
+  s.user_target_xcconfig = { 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386 x86_64' }
 end

@@ -1,6 +1,6 @@
 # Plan: Tilawa on a Rust core, with a Flutter app
 
-Written 9 December 2026.
+Written 9 December 2026. Phase 0 is done (10 December): results in [PHASE0.md](PHASE0.md).
 
 ## Goal
 
@@ -35,8 +35,9 @@ crates/tilawa-engine     the port: no FFI, no Flutter, no microphone
   ├─ runtime   resampler, fbank, SNR, listener (streaming Zipformer, greedy CTC, v2 heads)
   ├─ engine    reference index (ref-v3), tracker, checker, events (schema v1)
   ├─ model     manifest, registry, download with sha256 check, cache, 200 MiB budget
-  └─ Inference trait ──▶ ort (ONNX Runtime 1.28); tract as an experiment
-crates/tilawa-cli        WAV in, events JSON out: for checking the port against upstream
+  └─ InferenceBackend trait
+crates/tilawa-ort        the backend: ONNX Runtime 1.30.0 through the ort crate
+crates/tilawa-cli        `tilawa bench` now; WAV in, events JSON out later, for the parity check
 parity/                  Node script: the same scenarios through @tilawa/core 2.2.0, JSON out
 ```
 
@@ -49,21 +50,21 @@ Decisions:
   typed classes.
 - **Events keep upstream's v1 schema field for field** (serde), so the CLI's JSON can be compared directly with
   upstream's output.
-- **Models and reference** come from `https://tilawa.dev/v3/` (immutable files, sha256 in the registry) on first run
-  and are cached in the app's support folder. Phones default to the `lite` model (25 MB), as upstream's React Native
+- **Models and reference are downloaded on first launch** (decided 9 December) from `https://tilawa.dev/v3/`
+  (immutable files, sha256 in the registry) and kept in the app's support folder. Phones default to the `lite` model (25 MB), as upstream's React Native
   build does; `full` (68 MB) is a setting.
 
 ## ONNX Runtime on phones
 
-- **Android is already solved** in gyotaku-android: `ort = "=2.0.0-rc.13"` with `load-dynamic`, the
-  `com.microsoft.onnxruntime:onnxruntime-android` AAR in Gradle supplies `libonnxruntime.so` for every ABI, and Rust
-  calls `ort::init_from`. Copy that setup.
-- **iOS has not been done anywhere yet** (gyotaku-android never built for iOS). Options, in order:
-  1. Link `onnxruntime.xcframework` statically into the Rust static library (ort's static linking).
-  2. Add the `onnxruntime-c` CocoaPod and load it dynamically. On 30 November 2026 upstream found that pod's download
-     URL returning 404 and documented a mirror pinned by sha256 (upstream `docs/support.md`).
-- **`tract`** (pure Rust, no native library) gets one afternoon of testing. If it runs the int8 models with matching
-  outputs, the iOS linking problem goes away. Either way inference sits behind an `Inference` trait.
+Settled in phase 0 ([PHASE0.md](PHASE0.md)). ONNX Runtime 1.30.0 everywhere, the version upstream uses:
+
+- **Android:** the `onnxruntime-android` AAR from Maven, loaded by name (`ort` with `load-dynamic`), as gyotaku-android
+  does.
+- **iOS:** Microsoft's static `onnxruntime.xcframework`, taken from their NuGet package because the CocoaPod's download
+  host is down (`tools/fetch-ort-ios.sh`), linked into the Rust library. The app needs iOS 15.1 and has no Intel
+  simulator slice.
+- **Desktop:** Microsoft's release dylib (`tools/fetch-ort.sh`), for the CLI and the parity check.
+- **tract was tried and rejected:** its numbers drift from ONNX Runtime's far past what parity allows.
 
 ## Porting rules
 
@@ -101,7 +102,7 @@ These rules are what keep the port's output identical to upstream's.
 
 | Phase | What | Upstream lines | Done when |
 |---|---|---|---|
-| 0. Spikes | The `lite` model through ort from Rust via the bridge, on a real Android phone and on iOS (simulator and device). A tract trial. A `record` PCM stream reaching Rust. | – | The model runs on both platforms; milliseconds per window measured |
+| 0. Spikes (**done** on the Mac, the Android emulator and the iPhone simulator; real phones still to measure) | The `lite` model through ort from Rust via the bridge, in the app on Android and iOS. A tract trial. A `record` PCM stream reaching Rust. | – | The model runs on both platforms; milliseconds per window measured |
 | 1. Listener | `audio.ts` (resampler), `fbank.ts`, `snr.ts`, `listener.ts`, `gap-decode.ts`, `ctc.ts`, the model manifest, registry and download | ~1,500 | Evidence matches upstream on the scenarios and on real clips |
 | 2. Reference and tracker | `reference.ts`, `tracker.ts` (2,594) and what it uses: `fuzzy`, `local`, `multihead`, `slot-spans`, `noisy-channel`, `gating`, `hypotheses`, `parallel-phrases`, `seam-*`, `mushaf-marks`, `formula-slots`, `madd-drops`, `duration`, `disambiguation` | ~5,000 | Position events match |
 | 3. Checker and session | `checker.ts` (2,955), `checker-lexical`, `checker-swap-tail`, `pronunciation`, `ayah-ledger`, `events`, both session files and the policy | ~4,500 | Every upstream parity scenario passes |
@@ -122,10 +123,11 @@ differences, not typing.
 
 ## Risks
 
-1. **ONNX Runtime on iOS.** Phase 0 settles it.
+1. **ONNX Runtime on iOS.** Solved in phase 0, but it depends on Microsoft's NuGet package until the CocoaPod host
+   comes back.
 2. **Subtle parity misses in the tracker and checker.** The porting rules and the per-layer checks are the defence.
-3. **Phone speed.** Even upstream has not measured it. The `lite` model with a Rust engine should be fine, but phase 0
-   measures it before the big port starts.
+3. **Phone speed.** The model takes 1.5–2.5% of real time on the Mac, the Android emulator and the iPhone simulator;
+   real phones are still to measure.
 4. **Product limits upstream:** fast recitation (hadr) and children's voices aren't supported. Those are model limits,
    not something the port can fix.
 5. **Licences.** Upstream's code is MIT: keep its notice (`NOTICE.md`). The models are trained on datasets under
@@ -133,9 +135,9 @@ differences, not typing.
 6. **Swift Package Manager.** Flutter 3.50 warns that the bridge plugin (`rust_builder`, CocoaPods only) does not
    support Swift Package Manager and that this will become an error. Watch flutter_rust_bridge releases for it.
 
-## Open questions
+## Decisions
 
-- Ship the model inside the app (bigger download, works offline from the first launch) or download it on first run?
-- The app's name and store listing. Publishing an app called "Tilawa" should be cleared with upstream's author first,
-  as was done for gyotaku.
-- A licence for this repository. It stays private until that is decided.
+- **Model:** downloaded on first launch, not shipped in the app (9 December).
+- **Licence:** MIT (9 December). Upstream's MIT notice stays in `NOTICE.md`.
+- **Name:** not "Tilawa", which is upstream's; the new name is still to choose. Until then the code keeps
+  `tilawa_mobile` / `com.silifton.tilawa_mobile`.

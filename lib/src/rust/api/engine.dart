@@ -9,6 +9,85 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 EngineInfo engineInfo() => RustLib.instance.api.crateApiEngineEngineInfo();
 
+/// Points the engine at ONNX Runtime: `libonnxruntime.so` on Android, which ships in the app from the
+/// onnxruntime-android AAR. On iOS it's linked in and the name is ignored. Only the first call counts.
+void initRuntime({required String runtimeLibrary}) => RustLib.instance.api
+    .crateApiEngineInitRuntime(runtimeLibrary: runtimeLibrary);
+
+/// Loads the model in `model_dir` and streams `calls` windows of deterministic input through it, carrying its states
+/// from call to call (`tilawa_engine::bench`). Runs on a worker thread, never on the UI's.
+Future<BenchResult> benchModel({
+  required String modelDir,
+  required int calls,
+  required int threads,
+}) => RustLib.instance.api.crateApiEngineBenchModel(
+  modelDir: modelDir,
+  calls: calls,
+  threads: threads,
+);
+
+/// What one benchmark measured. Times are in milliseconds.
+class BenchResult {
+  final String model;
+  final int threads;
+  final int calls;
+  final double loadMs;
+  final double firstCallMs;
+  final double medianMs;
+  final double p95Ms;
+
+  /// Median call time over the audio one call covers: under 1 keeps up with live audio.
+  final double realTimeFactor;
+
+  /// Audio one call covers.
+  final double callAudioMs;
+
+  /// Sum of the last call's float outputs; with one thread it matches the desktop's `tilawa bench`.
+  final double checksum;
+
+  const BenchResult({
+    required this.model,
+    required this.threads,
+    required this.calls,
+    required this.loadMs,
+    required this.firstCallMs,
+    required this.medianMs,
+    required this.p95Ms,
+    required this.realTimeFactor,
+    required this.callAudioMs,
+    required this.checksum,
+  });
+
+  @override
+  int get hashCode =>
+      model.hashCode ^
+      threads.hashCode ^
+      calls.hashCode ^
+      loadMs.hashCode ^
+      firstCallMs.hashCode ^
+      medianMs.hashCode ^
+      p95Ms.hashCode ^
+      realTimeFactor.hashCode ^
+      callAudioMs.hashCode ^
+      checksum.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BenchResult &&
+          runtimeType == other.runtimeType &&
+          model == other.model &&
+          threads == other.threads &&
+          calls == other.calls &&
+          loadMs == other.loadMs &&
+          firstCallMs == other.firstCallMs &&
+          medianMs == other.medianMs &&
+          p95Ms == other.p95Ms &&
+          realTimeFactor == other.realTimeFactor &&
+          callAudioMs == other.callAudioMs &&
+          checksum == other.checksum;
+}
+
 /// The engine port the app runs, and the upstream release it follows.
 class EngineInfo {
   /// This port's version.

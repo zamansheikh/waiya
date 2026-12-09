@@ -1,0 +1,16 @@
+[package]
+name = "tilawa-cli"
+description = "Runs the Tilawa engine port from the command line: measurements now, the parity check later"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "tilawa"
+path = "src/main.rs"
+
+[dependencies]
+tilawa-engine = { path = "../tilawa-engine" }
+tilawa-ort = { path = "../tilawa-ort" }
+serde_json = "1"

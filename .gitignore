@@ -50,3 +50,10 @@ app.*.map.json
 # Rust
 /target/
 /rust/target/
+
+# Downloaded by tools/fetch-model.sh and tools/fetch-ort.sh
+/models/
+/.ort/
+/parity/node_modules/
+/rust_builder/ios/Frameworks/
+/spikes/*/target/

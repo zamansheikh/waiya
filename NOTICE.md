@@ -29,6 +29,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## ONNX Runtime
+
+The app ships ONNX Runtime by Microsoft (https://github.com/microsoft/onnxruntime): the onnxruntime-android package
+on Android and the onnxruntime.xcframework from the Microsoft.ML.OnnxRuntime package on iOS. It is under the MIT
+License, Copyright (c) Microsoft Corporation. Its third-party notices ship with those packages
+(ThirdPartyNotices.txt) and must reach the app's credits page with the rest.
+
 ## Models and data
 
 The app will download Tilawa's models and Quran reference from tilawa.dev. Their training data and credits are listed

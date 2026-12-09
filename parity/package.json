@@ -1,0 +1,9 @@
+{
+  "name": "tilawa-parity",
+  "private": true,
+  "type": "module",
+  "description": "Upstream's side of the parity check: the same input through onnxruntime-node (and later @tilawa/core)",
+  "dependencies": {
+    "onnxruntime-node": "1.30.0"
+  }
+}

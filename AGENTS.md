@@ -8,10 +8,24 @@ github.com/yazinsai/tilawa). Read `README.md` and `docs/PLAN.md` first; this fil
 - `crates/tilawa-engine/` is the port. It knows nothing about Flutter, FFI or the microphone, so it can be tested with
   plain `cargo test` and driven by a CLI.
 - `rust/` (`rust_lib_tilawa`) is the bridge crate. `rust/src/api/` is the whole surface the app sees; keep it thin.
+- `crates/tilawa-ort/` is the only crate that knows ONNX Runtime. Its `build.rs` links UIKit and Network on iOS, which
+  Microsoft's static iOS build needs and `ort` doesn't link.
 - `lib/src/rust/`, `rust/src/frb_generated.rs` and `rust_builder/` are generated. Never edit them; run
-  `flutter_rust_bridge_codegen generate` after changing `rust/src/api`.
+  `flutter_rust_bridge_codegen generate` after changing `rust/src/api`. The one exception is
+  `rust_builder/ios/rust_lib_tilawa.podspec`: its ONNX Runtime lines (vendored xcframework, `ORT_IOS_XCFWK_PATH`,
+  frameworks, no x86_64 simulator, iOS 15.1) are ours. Keep them if the builder is ever regenerated.
+- ONNX Runtime is 1.30.0 everywhere, upstream's version: `tools/fetch-ort.sh` (Mac), `tools/fetch-ort-ios.sh` (iOS,
+  from NuGet, since the CocoaPod's host is down), `android/app/build.gradle.kts` (Maven), `parity/package.json`. Change
+  them together.
 - The upstream fork is `zamansheikh/tilawa` (identical to `yazinsai/tilawa` on 9 December 2026). Port from
   `packages/tilawa-core/src` at the commit in `UPSTREAM_ENGINE_COMMIT` (`crates/tilawa-engine/src/lib.rs`).
+
+## Measuring and comparing
+
+- Compare with upstream on the Mac, on one thread: Rust and onnxruntime-node agree bit for bit there. Other CPUs and
+  thread counts change the last digits (`docs/PHASE0.md`).
+- The Android emulators `pixel6`, `dl_pk_a` and `dl_pk_b` belong to other projects; this one has `tilawa_phase0`
+  (`emulator -avd tilawa_phase0 -no-window -no-audio -port 5580`).
 
 ## Porting rules
 

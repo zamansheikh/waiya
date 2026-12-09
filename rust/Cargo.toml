@@ -3,6 +3,7 @@ name = "rust_lib_tilawa"
 description = "The bridge the Flutter app calls the Tilawa engine port through"
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
 publish = false
 
 [lib]
@@ -10,7 +11,11 @@ crate-type = ["cdylib", "staticlib"]
 
 [dependencies]
 tilawa-engine = { path = "../crates/tilawa-engine" }
+tilawa-ort = { path = "../crates/tilawa-ort" }
+anyhow = "1"
 flutter_rust_bridge = "=2.13.0"
+sha2 = "0.10"
+ureq = "3"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

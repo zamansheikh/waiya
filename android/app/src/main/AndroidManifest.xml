@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Listening to recitation: audio stays on the phone. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Downloading the model on first launch. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="tilawa_mobile"
         android:name="${applicationName}"
