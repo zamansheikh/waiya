@@ -60,3 +60,6 @@ app.*.map.json
 /parity/clips/
 /parity/out/
 /parity/golden/
+
+# Agent worktrees and local Claude state
+/.claude/

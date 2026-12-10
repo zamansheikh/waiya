@@ -9,6 +9,7 @@
 import 'api/audio.dart';
 import 'api/engine.dart';
 import 'api/models.dart';
+import 'api/recite.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -29,12 +30,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   get rust_arc_decrement_strong_count_MicProbePtr => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicProbe;
 
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_RecitationPtr => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation;
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
 
   @protected
   MicProbe
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicProbe(
+    dynamic raw,
+  );
+
+  @protected
+  Recitation
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation(
     dynamic raw,
   );
 
@@ -51,8 +62,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  Recitation
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation(
+    dynamic raw,
+  );
+
+  @protected
   MicProbe
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicProbe(
+    dynamic raw,
+  );
+
+  @protected
+  Recitation
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation(
+    dynamic raw,
+  );
+
+  @protected
+  RustStreamSink<EngineEventDto> dco_decode_StreamSink_engine_event_dto_Sse(
     dynamic raw,
   );
 
@@ -69,7 +97,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DownloadProgress dco_decode_box_autoadd_download_progress(dynamic raw);
 
   @protected
+  PassageDto dco_decode_box_autoadd_passage_dto(dynamic raw);
+
+  @protected
+  WordDto dco_decode_box_autoadd_word_dto(dynamic raw);
+
+  @protected
   DownloadProgress dco_decode_download_progress(dynamic raw);
+
+  @protected
+  EngineEventDto dco_decode_engine_event_dto(dynamic raw);
 
   @protected
   EngineInfo dco_decode_engine_info(dynamic raw);
@@ -78,10 +115,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  List<EngineEventDto> dco_decode_list_engine_event_dto(dynamic raw);
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<WordDto> dco_decode_list_word_dto(dynamic raw);
 
   @protected
   MicStats dco_decode_mic_stats(dynamic raw);
@@ -90,7 +133,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ModelStatus dco_decode_model_status(dynamic raw);
 
   @protected
+  String? dco_decode_opt_String(dynamic raw);
+
+  @protected
   DownloadProgress? dco_decode_opt_box_autoadd_download_progress(dynamic raw);
+
+  @protected
+  PassageDto? dco_decode_opt_box_autoadd_passage_dto(dynamic raw);
+
+  @protected
+  WordDto? dco_decode_opt_box_autoadd_word_dto(dynamic raw);
+
+  @protected
+  PassageDto dco_decode_passage_dto(dynamic raw);
+
+  @protected
+  PrepareStatus dco_decode_prepare_status(dynamic raw);
+
+  @protected
+  int dco_decode_u_16(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -108,11 +169,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_usize(dynamic raw);
 
   @protected
+  WordDto dco_decode_word_dto(dynamic raw);
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
   MicProbe
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicProbe(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Recitation
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation(
     SseDeserializer deserializer,
   );
 
@@ -129,8 +199,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  Recitation
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MicProbe
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicProbe(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Recitation
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<EngineEventDto> sse_decode_StreamSink_engine_event_dto_Sse(
     SseDeserializer deserializer,
   );
 
@@ -149,7 +236,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PassageDto sse_decode_box_autoadd_passage_dto(SseDeserializer deserializer);
+
+  @protected
+  WordDto sse_decode_box_autoadd_word_dto(SseDeserializer deserializer);
+
+  @protected
   DownloadProgress sse_decode_download_progress(SseDeserializer deserializer);
+
+  @protected
+  EngineEventDto sse_decode_engine_event_dto(SseDeserializer deserializer);
 
   @protected
   EngineInfo sse_decode_engine_info(SseDeserializer deserializer);
@@ -158,10 +254,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
+  List<EngineEventDto> sse_decode_list_engine_event_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<WordDto> sse_decode_list_word_dto(SseDeserializer deserializer);
 
   @protected
   MicStats sse_decode_mic_stats(SseDeserializer deserializer);
@@ -170,9 +274,29 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ModelStatus sse_decode_model_status(SseDeserializer deserializer);
 
   @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
   DownloadProgress? sse_decode_opt_box_autoadd_download_progress(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PassageDto? sse_decode_opt_box_autoadd_passage_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  WordDto? sse_decode_opt_box_autoadd_word_dto(SseDeserializer deserializer);
+
+  @protected
+  PassageDto sse_decode_passage_dto(SseDeserializer deserializer);
+
+  @protected
+  PrepareStatus sse_decode_prepare_status(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -188,6 +312,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
+
+  @protected
+  WordDto sse_decode_word_dto(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -207,6 +334,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation(
+    Recitation self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicProbe(
     MicProbe self,
     SseSerializer serializer,
@@ -221,8 +355,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation(
+    Recitation self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicProbe(
     MicProbe self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation(
+    Recitation self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_engine_event_dto_Sse(
+    RustStreamSink<EngineEventDto> self,
     SseSerializer serializer,
   );
 
@@ -242,8 +396,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_passage_dto(
+    PassageDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_word_dto(WordDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_download_progress(
     DownloadProgress self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_engine_event_dto(
+    EngineEventDto self,
     SseSerializer serializer,
   );
 
@@ -252,6 +421,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_engine_event_dto(
+    List<EngineEventDto> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
@@ -263,16 +438,43 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_word_dto(List<WordDto> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_mic_stats(MicStats self, SseSerializer serializer);
 
   @protected
   void sse_encode_model_status(ModelStatus self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_download_progress(
     DownloadProgress? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_box_autoadd_passage_dto(
+    PassageDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_word_dto(
+    WordDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_passage_dto(PassageDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_prepare_status(PrepareStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
@@ -288,6 +490,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_word_dto(WordDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
@@ -313,6 +518,22 @@ class RustLibWire implements BaseWire {
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicProbe(
         ptr,
       );
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation(
+        ptr,
+      );
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation(
+        ptr,
+      );
 }
 
 @JS('wasm_bindgen')
@@ -328,6 +549,16 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
 
   external void
   rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicProbe(
+    int ptr,
+  );
+
+  external void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation(
+    int ptr,
+  );
+
+  external void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRecitation(
     int ptr,
   );
 }

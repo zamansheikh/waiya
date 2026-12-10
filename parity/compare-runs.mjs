@@ -4,6 +4,9 @@
 // Prints the first difference in each part and exits 1 if any part differs.
 import { readFileSync } from "node:fs";
 const TOL = 2e-4;
+// Fields the public session adds to `capabilities` (upstream's parity test ignores them too: V1_ONLY).
+const V1_ONLY = ["sdkVersion", "modelSha256", "modelRelease", "tier", "backend"];
+const research = (events) => (events ?? []).map((e) => (e?.type === "capabilities" ? Object.fromEntries(Object.entries(e).filter(([k]) => !V1_ONLY.includes(k))) : e));
 const args = process.argv.slice(2);
 const [a, b] = args.slice(0, 2).map((f) => JSON.parse(readFileSync(f, "utf8")));
 const only = args.includes("--part") ? [args[args.indexOf("--part") + 1]] : ["evidence", "returned", "subscribed", "mistakes"];
@@ -27,7 +30,8 @@ const diff = (x, y, path) => {
 };
 let failed = false;
 for (const part of only) {
-  const d = diff(a[part], b[part], part);
+  const pick = (r) => (part === "subscribed" || part === "returned" ? research(r[part]) : r[part]);
+  const d = diff(pick(a), pick(b), part);
   console.log(d ? `DIFF ${d}` : `same ${part} (${Array.isArray(a[part]) ? a[part].length : 0} items)`);
   failed ||= !!d;
 }

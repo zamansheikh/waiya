@@ -1,6 +1,6 @@
-//! Downloading a model on first launch: its manifest and ONNX graph from tilawa.dev, checked against the sha256 in
-//! upstream's v3 registry (https://tilawa.dev/v3/manifest.json), into the app's own folder. Phase 1 replaces the table
-//! below with a port of upstream's registry and `fetchModel` (budget, cache keys).
+//! What the engine needs on the phone, downloaded on first launch: a model (manifest + ONNX graph) and the Quran
+//! reference (`ref-v3.json`), from tilawa.dev, each checked against the sha256 in upstream's v3 asset manifest
+//! (https://tilawa.dev/v3/manifest.json), into the app's own folder.
 
 use std::fs::{self, File};
 use std::io::{Read, Write};
@@ -39,6 +39,11 @@ const TIERS: [Tier; 2] = [
 
 const BASE: &str = "https://tilawa.dev/v3/models";
 
+/// The Quran reference the v3 models are trained against (upstream's `assets/ref-v3.json`).
+const REFERENCE: (&str, u64, &str) =
+    ("ref-v3.json", 8_517_268, "9e9cdfa8e6cf394306b0980d9a0db33040aa187fbb1ad2c797271eaf555ed077");
+const REFERENCE_URL: &str = "https://tilawa.dev/v3/reference/ref-v3.json";
+
 // The download under way, if there is one, for the app to draw.
 static PROGRESS: Mutex<Option<DownloadProgress>> = Mutex::new(None);
 
@@ -46,6 +51,8 @@ static PROGRESS: Mutex<Option<DownloadProgress>> = Mutex::new(None);
 #[derive(Debug, Clone, PartialEq)]
 pub struct DownloadProgress {
     pub tier: String,
+    /// What is downloading: `model` or `reference`.
+    pub stage: String,
     pub done_bytes: u64,
     pub total_bytes: u64,
 }
@@ -96,12 +103,93 @@ pub fn download_model(app_dir: String, tier_name: String) -> Result<String> {
             let dest = dir.join(file);
             if !fs::metadata(&dest).is_ok_and(|m| m.len() == bytes) {
                 fetch(&format!("{BASE}/{}/1/{file}", t.id), &dest, sha256, |done| {
-                    set_progress(Some(DownloadProgress { tier: t.name.to_owned(), done_bytes: before + done, total_bytes: total }));
+                    set_progress(Some(DownloadProgress {
+                        tier: t.name.to_owned(),
+                        stage: "model".into(),
+                        done_bytes: before + done,
+                        total_bytes: total,
+                    }));
                 })?;
             }
             before += bytes;
         }
         Ok(dir.to_string_lossy().into_owned())
+    })();
+    set_progress(None);
+    result
+}
+
+/// Where the reference lives on this phone.
+fn reference_file(app_dir: &str) -> PathBuf {
+    Path::new(app_dir).join("reference").join(REFERENCE.0)
+}
+
+fn reference_ready(app_dir: &str) -> bool {
+    fs::metadata(reference_file(app_dir)).is_ok_and(|m| m.len() == REFERENCE.1)
+}
+
+/// Everything the engine needs for a tier, and how much is still to download.
+pub struct PrepareStatus {
+    pub ready: bool,
+    pub model_dir: String,
+    pub reference_path: String,
+    /// Bytes a `prepare` would download now.
+    pub missing_bytes: u64,
+}
+
+#[frb(sync)]
+pub fn prepare_status(app_dir: String, tier_name: String) -> Result<PrepareStatus> {
+    let t = tier(&tier_name)?;
+    let dir = dir_of(&app_dir, t);
+    let missing_model: u64 =
+        t.files.iter().filter(|(f, bytes, _)| !fs::metadata(dir.join(f)).is_ok_and(|m| m.len() == *bytes)).map(|(_, b, _)| b).sum();
+    let missing_ref = if reference_ready(&app_dir) { 0 } else { REFERENCE.1 };
+    Ok(PrepareStatus {
+        ready: missing_model + missing_ref == 0,
+        model_dir: dir.to_string_lossy().into_owned(),
+        reference_path: reference_file(&app_dir).to_string_lossy().into_owned(),
+        missing_bytes: missing_model + missing_ref,
+    })
+}
+
+/// Downloads whatever a tier still needs (model files, then the reference), reporting through [`download_progress`]
+/// as one total. Returns the status after.
+pub fn prepare(app_dir: String, tier_name: String) -> Result<PrepareStatus> {
+    let status = prepare_status(app_dir.clone(), tier_name.clone())?;
+    let total = status.missing_bytes;
+    let mut before = 0;
+    let result = (|| {
+        let t = tier(&tier_name)?;
+        let dir = dir_of(&app_dir, t);
+        fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+        for (file, bytes, sha256) in t.files {
+            let dest = dir.join(file);
+            if fs::metadata(&dest).is_ok_and(|m| m.len() == bytes) {
+                continue;
+            }
+            fetch(&format!("{BASE}/{}/1/{file}", t.id), &dest, sha256, |done| {
+                set_progress(Some(DownloadProgress {
+                    tier: t.name.to_owned(),
+                    stage: "model".into(),
+                    done_bytes: before + done,
+                    total_bytes: total,
+                }));
+            })?;
+            before += bytes;
+        }
+        if !reference_ready(&app_dir) {
+            let dest = reference_file(&app_dir);
+            fs::create_dir_all(dest.parent().unwrap())?;
+            fetch(REFERENCE_URL, &dest, REFERENCE.2, |done| {
+                set_progress(Some(DownloadProgress {
+                    tier: t.name.to_owned(),
+                    stage: "reference".into(),
+                    done_bytes: before + done,
+                    total_bytes: total,
+                }));
+            })?;
+        }
+        prepare_status(app_dir.clone(), tier_name.clone())
     })();
     set_progress(None);
     result

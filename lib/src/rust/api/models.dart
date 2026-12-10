@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `dir_of`, `fetch`, `set_progress`, `tier`
+// These functions are ignored because they are not marked as `pub`: `dir_of`, `fetch`, `reference_file`, `reference_ready`, `set_progress`, `tier`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Tier`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `eq`, `fmt`
 
@@ -28,6 +28,24 @@ Future<String> downloadModel({
   tierName: tierName,
 );
 
+PrepareStatus prepareStatus({
+  required String appDir,
+  required String tierName,
+}) => RustLib.instance.api.crateApiModelsPrepareStatus(
+  appDir: appDir,
+  tierName: tierName,
+);
+
+/// Downloads whatever a tier still needs (model files, then the reference), reporting through [`download_progress`]
+/// as one total. Returns the status after.
+Future<PrepareStatus> prepare({
+  required String appDir,
+  required String tierName,
+}) => RustLib.instance.api.crateApiModelsPrepare(
+  appDir: appDir,
+  tierName: tierName,
+);
+
 /// The download under way, or None. Cheap enough to ask a few times a second.
 DownloadProgress? downloadProgress() =>
     RustLib.instance.api.crateApiModelsDownloadProgress();
@@ -35,17 +53,22 @@ DownloadProgress? downloadProgress() =>
 /// How far along a download is.
 class DownloadProgress {
   final String tier;
+
+  /// What is downloading: `model` or `reference`.
+  final String stage;
   final BigInt doneBytes;
   final BigInt totalBytes;
 
   const DownloadProgress({
     required this.tier,
+    required this.stage,
     required this.doneBytes,
     required this.totalBytes,
   });
 
   @override
-  int get hashCode => tier.hashCode ^ doneBytes.hashCode ^ totalBytes.hashCode;
+  int get hashCode =>
+      tier.hashCode ^ stage.hashCode ^ doneBytes.hashCode ^ totalBytes.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -53,6 +76,7 @@ class DownloadProgress {
       other is DownloadProgress &&
           runtimeType == other.runtimeType &&
           tier == other.tier &&
+          stage == other.stage &&
           doneBytes == other.doneBytes &&
           totalBytes == other.totalBytes;
 }
@@ -90,4 +114,38 @@ class ModelStatus {
           ready == other.ready &&
           dir == other.dir &&
           downloadBytes == other.downloadBytes;
+}
+
+/// Everything the engine needs for a tier, and how much is still to download.
+class PrepareStatus {
+  final bool ready;
+  final String modelDir;
+  final String referencePath;
+
+  /// Bytes a `prepare` would download now.
+  final BigInt missingBytes;
+
+  const PrepareStatus({
+    required this.ready,
+    required this.modelDir,
+    required this.referencePath,
+    required this.missingBytes,
+  });
+
+  @override
+  int get hashCode =>
+      ready.hashCode ^
+      modelDir.hashCode ^
+      referencePath.hashCode ^
+      missingBytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PrepareStatus &&
+          runtimeType == other.runtimeType &&
+          ready == other.ready &&
+          modelDir == other.modelDir &&
+          referencePath == other.referencePath &&
+          missingBytes == other.missingBytes;
 }
