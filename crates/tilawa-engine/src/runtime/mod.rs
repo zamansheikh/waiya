@@ -5,5 +5,6 @@ pub mod audio;
 pub mod fbank;
 pub mod listener;
 pub mod model;
+pub mod session;
 pub mod snr;
 pub mod wav;
