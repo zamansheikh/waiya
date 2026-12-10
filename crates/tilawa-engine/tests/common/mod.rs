@@ -49,7 +49,16 @@ pub fn ref_path() -> PathBuf {
 
 /// The real `ref-v3` index, loaded once.
 pub fn index() -> Option<&'static ReferenceIndex> {
-    static INDEX: OnceLock<Option<ReferenceIndex>> = OnceLock::new();
+    index_arc_ref().as_deref()
+}
+
+/// The same index, shared (the checker owns an `Arc`).
+pub fn index_arc() -> Option<std::sync::Arc<ReferenceIndex>> {
+    index_arc_ref().clone()
+}
+
+fn index_arc_ref() -> &'static Option<std::sync::Arc<ReferenceIndex>> {
+    static INDEX: OnceLock<Option<std::sync::Arc<ReferenceIndex>>> = OnceLock::new();
     INDEX
         .get_or_init(|| {
             let path = ref_path();
@@ -58,9 +67,8 @@ pub fn index() -> Option<&'static ReferenceIndex> {
                 return None;
             };
             let asset: ReferenceAssetV3 = serde_json::from_str(&text).expect("ref-v3.json");
-            Some(load_reference_index(&asset).expect("index"))
+            Some(std::sync::Arc::new(load_reference_index(&asset).expect("index")))
         })
-        .as_ref()
 }
 
 /// A JSON number, or one of the strings the generator writes for non-finite values.
