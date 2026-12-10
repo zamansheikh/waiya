@@ -2,3 +2,12 @@
 [workspace]
 resolver = "3"
 members = ["crates/tilawa-engine", "crates/tilawa-ort", "crates/tilawa-cli", "rust"]
+
+# Debug app builds (flutter run, integration tests) compile the engine optimized too: unoptimized, the tracker and
+# checker can fall behind live audio on a phone. Line tables stay for backtraces.
+[profile.dev]
+opt-level = 3
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 3
