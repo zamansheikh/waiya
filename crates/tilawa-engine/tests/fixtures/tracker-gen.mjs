@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const main = process.env.TILAWA_MAIN ?? "/Users/zamansheikh/Documents/silifton/waiya";
+const main = process.env.TILAWA_MAIN ?? join(here, "../../../..");
 const pkg = join(main, "parity/node_modules/@tilawa/core");
 const { createTracker, trackerInput, TRACKER_ACQUIRE_MS, loadReferenceIndex, normalizePhonemesForReference } = await import(join(pkg, "dist/engine/index.js"));
 const phrases = JSON.parse(readFileSync(join(pkg, "dist/engine/phrases-v1.json"), "utf8"));

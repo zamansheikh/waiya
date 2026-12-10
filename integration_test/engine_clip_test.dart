@@ -22,54 +22,51 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async => await RustLib.init());
 
-  testWidgets(
-    'A recitation with a skipped ayah, through the real engine',
-    (tester) async {
-      final host = const String.fromEnvironment('CLIP_HOST', defaultValue: '') != ''
-          ? const String.fromEnvironment('CLIP_HOST')
-          : (Platform.isAndroid ? '10.0.2.2' : '127.0.0.1');
-      final wav = await _download('http://$host:8765/fatiha-skip4-alafasy.wav');
-      final pcm = _pcm16Of(wav);
+  testWidgets('A recitation with a skipped ayah, through the real engine', (tester) async {
+    final host = const String.fromEnvironment('CLIP_HOST', defaultValue: '') != ''
+        ? const String.fromEnvironment('CLIP_HOST')
+        : (Platform.isAndroid ? '10.0.2.2' : '127.0.0.1');
+    final wav = await _download('http://$host:8765/fatiha-skip4-alafasy.wav');
+    final pcm = _pcm16Of(wav);
 
-      rust_engine.initRuntime(runtimeLibrary: Platform.isAndroid ? 'libonnxruntime.so' : '');
-      final appDir = (await getApplicationSupportDirectory()).path;
-      final status = await rust_models.prepare(appDir: appDir, tierName: 'lite');
-      expect(status.ready, isTrue);
-      final loadWatch = Stopwatch()..start();
-      await rust.loadEngine(modelDir: status.modelDir, referencePath: status.referencePath, threads: 1);
-      loadWatch.stop();
+    rust_engine.initRuntime(runtimeLibrary: Platform.isAndroid ? 'libonnxruntime.so' : '');
+    final appDir = (await getApplicationSupportDirectory()).path;
+    final status = await rust_models.prepare(appDir: appDir, tierName: 'lite');
+    expect(status.ready, isTrue);
+    final loadWatch = Stopwatch()..start();
+    await rust.loadEngine(modelDir: status.modelDir, referencePath: status.referencePath, threads: 1);
+    loadWatch.stop();
 
-      final recitation = await rust.startRecitation(passage: const rust.PassageDto(surah: 1, fromAyah: 1, toAyah: 7));
-      final events = <rust.EngineEventDto>[];
-      final done = Completer<void>();
-      recitation.events().listen(events.add, onDone: done.complete);
+    final recitation = await rust.startRecitation(passage: const rust.PassageDto(surah: 1, fromAyah: 1, toAyah: 7));
+    final events = <rust.EngineEventDto>[];
+    final done = Completer<void>();
+    recitation.events().listen(events.add, onDone: done.complete);
 
-      final watch = Stopwatch()..start();
-      const chunk = 3200; // 100 ms
-      for (var i = 0; i < pcm.length; i += chunk) {
-        recitation.pushPcm16(bytes: pcm.sublist(i, i + chunk > pcm.length ? pcm.length : i + chunk), sampleRate: 16000);
-      }
-      final mistakes = await recitation.finish();
-      await done.future.timeout(const Duration(seconds: 10));
-      watch.stop();
+    final watch = Stopwatch()..start();
+    const chunk = 3200; // 100 ms
+    for (var i = 0; i < pcm.length; i += chunk) {
+      recitation.pushPcm16(bytes: pcm.sublist(i, i + chunk > pcm.length ? pcm.length : i + chunk), sampleRate: 16000);
+    }
+    final mistakes = await recitation.finish();
+    await done.future.timeout(const Duration(seconds: 10));
+    watch.stop();
 
-      final positions = events.where((e) => e.kind == 'position').toList();
-      final last = positions.lastWhere((e) => e.word != null).word!;
-      final confirmed = events.where((e) => e.kind == 'checker' && e.checkerState == 'confirmed').toList();
-      final seconds = pcm.length / 2 / 16000;
-      // ignore: avoid_print
-      print(
-        'ENGINE ${Platform.operatingSystem}: load ${loadWatch.elapsedMilliseconds} ms; ${seconds.toStringAsFixed(1)} s '
-        'of audio in ${watch.elapsedMilliseconds} ms; ${events.length} events; last ${last.surah}:${last.ayah}:'
-        '${last.word}; confirmed ${confirmed.map((e) => '${e.errorClass}@${e.location!.surah}:${e.location!.ayah}:${e.location!.word}').join(', ')}',
-      );
+    final positions = events.where((e) => e.kind == 'position').toList();
+    final last = positions.lastWhere((e) => e.word != null).word!;
+    final confirmed = events.where((e) => e.kind == 'checker' && e.checkerState == 'confirmed').toList();
+    final seconds = pcm.length / 2 / 16000;
+    // ignore: avoid_print
+    print(
+      'ENGINE ${Platform.operatingSystem}: load ${loadWatch.elapsedMilliseconds} ms; ${seconds.toStringAsFixed(1)} s '
+      'of audio in ${watch.elapsedMilliseconds} ms; ${events.length} events; last ${last.surah}:${last.ayah}:'
+      '${last.word}; confirmed ${confirmed.map((e) => '${e.errorClass}@${e.location!.surah}:${e.location!.ayah}:${e.location!.word}').join(', ')}',
+    );
 
-      expect([last.surah, last.ayah, last.word], [1, 7, 9]);
-      expect(mistakes.map((m) => '${m.errorClass}@${m.location!.surah}:${m.location!.ayah}:${m.location!.word}'),
-          ['skipped_passage@1:4:1']);
-    },
-    timeout: const Timeout(Duration(minutes: 10)),
-  );
+    expect([last.surah, last.ayah, last.word], [1, 7, 9]);
+    expect(mistakes.map((m) => '${m.errorClass}@${m.location!.surah}:${m.location!.ayah}:${m.location!.word}'), [
+      'skipped_passage@1:4:1',
+    ]);
+  }, timeout: const Timeout(Duration(minutes: 10)));
 }
 
 Future<Uint8List> _download(String url) async {

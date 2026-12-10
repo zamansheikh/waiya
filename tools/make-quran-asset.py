@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_REF = "/Users/zamansheikh/Documents/silifton/waiya/parity/node_modules/@tilawa/core/assets/ref-v3.json"
+DEFAULT_REF = str(ROOT / "parity/node_modules/@tilawa/core/assets/ref-v3.json")
 
 # Arabic | transliteration | English meaning
 NAMES = """الفاتحة|Al-Fatihah|The Opening

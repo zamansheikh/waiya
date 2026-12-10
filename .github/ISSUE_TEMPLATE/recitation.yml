@@ -1,0 +1,53 @@
+name: Recitation issue
+description: Waiya marked a mistake you didn't make, missed one you did, or lost your place.
+labels: [recitation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you: these reports are how the listening gets better. **Please don't attach recordings of your voice
+        here**, since issues are public. If a recording would help, say so below and we will arrange a private way.
+  - type: input
+    id: where
+    attributes:
+      label: Surah and ayahs
+      placeholder: Al-Mulk 67:1-5
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong
+      options:
+        - It marked a mistake I didn't make
+        - It missed a mistake I made
+        - It lost my place, or followed the wrong ayah
+        - It didn't hear me at all
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What you recited and what Waiya showed
+      description: Which word or ayah, and what the mistake said (a screenshot of the summary helps).
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - Free recitation
+        - Memorizing a range
+        - Memorizing a range, with hifz mode on
+  - type: textarea
+    id: setting
+    attributes:
+      label: Where and how
+      description: A quiet or noisy room, how far the phone was, how fast you recited, and the listening model (Settings → Lite or Full).
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Waiya version
+      placeholder: Pixel 6, Android 15, Waiya 1.0.0

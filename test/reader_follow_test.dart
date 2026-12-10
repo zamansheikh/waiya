@@ -95,7 +95,9 @@ void main() {
     expect(r!.bottom, lessThan(button.top));
   });
 
-  testWidgets('at the end of a long surah the last line sits just above the controls, not far up the page', (tester) async {
+  testWidgets('at the end of a long surah the last line sits just above the controls, not far up the page', (
+    tester,
+  ) async {
     final engine = await openReciting(tester, 2);
     final last = WordRef(2, 286, quran.ayahWords(2, 286).length);
     await reciterAt(tester, engine, const WordRef(2, 286, 1));

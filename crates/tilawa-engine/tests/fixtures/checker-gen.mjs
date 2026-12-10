@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const parity = process.env.TILAWA_PARITY_DIR ?? "/Users/zamansheikh/Documents/silifton/waiya/parity";
+const parity = process.env.TILAWA_PARITY_DIR ?? join(here, "../../../../parity");
 const dist = join(parity, "node_modules/@tilawa/core/dist");
 const { createTracker, createChecker, trackerInput, TRACKER_ACQUIRE_MS, loadReferenceIndex } = await import(join(dist, "engine/index.js"));
 const phrases = JSON.parse(readFileSync(join(dist, "engine/phrases-v1.json"), "utf8"));

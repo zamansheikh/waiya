@@ -56,7 +56,7 @@ JavaScript numbers are f64. Most mistakes in a port like this are quiet changes 
 ## Checking the port
 
 Reference runs (not in git; `parity/make-golden.sh` recreates them) are in
-`/Users/zamansheikh/Documents/silifton/waiya/parity/golden/<clip>.<free|mem>.json`: five real recitations
+`parity/golden/<clip>.<free|mem>.json`: five real recitations
 (two with an ayah left out), each as free recitation and as a memorization of its passage. Each file holds what
 upstream said, in order:
 

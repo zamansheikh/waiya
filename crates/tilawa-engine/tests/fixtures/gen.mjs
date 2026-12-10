@@ -16,8 +16,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const CORE = process.env.TILAWA_CORE_DIR ?? "/Users/zamansheikh/Documents/silifton/waiya/parity/node_modules/@tilawa/core";
-const GOLDEN = process.env.TILAWA_GOLDEN_DIR ?? "/Users/zamansheikh/Documents/silifton/waiya/parity/golden";
+const REPO = path.join(HERE, "../../../..");
+const CORE = process.env.TILAWA_CORE_DIR ?? path.join(REPO, "parity/node_modules/@tilawa/core");
+const GOLDEN = process.env.TILAWA_GOLDEN_DIR ?? path.join(REPO, "parity/golden");
 const E = (m) => import(path.join(CORE, "dist/engine", m));
 
 const { align } = await E("align.js");

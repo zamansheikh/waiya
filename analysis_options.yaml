@@ -33,3 +33,7 @@ linter:
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options
+
+# The project's line length; `dart format` reads it.
+formatter:
+  page_width: 120

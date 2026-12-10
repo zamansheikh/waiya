@@ -1,0 +1,32 @@
+name: Bug report
+description: The app crashes, looks wrong, or doesn't do what it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: |
+        1. Open Al-Baqarah
+        2. Tap the number of ayah 5
+        3. ...
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and system
+      placeholder: Pixel 6, Android 15
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Waiya version
+      description: Settings → About Waiya
+      placeholder: "1.0.0"

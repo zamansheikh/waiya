@@ -9,7 +9,11 @@ use serde_json::Value;
 use tilawa_engine::engine::evidence::PhonemeEvidence;
 use tilawa_engine::engine::reference::{load_reference_index, ReferenceAssetV3, ReferenceIndex};
 
-const MAIN_CHECKOUT: &str = "/Users/zamansheikh/Documents/silifton/waiya";
+/// The repository root (this crate is `crates/tilawa-engine`). The recorded runs and the reference asset live under
+/// its `parity/`; in a checkout without them (a git worktree, CI before `npm ci`), point the variables below at them.
+fn repo_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
 
 pub fn fixture(name: &str) -> Option<Value> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(name);
@@ -23,7 +27,7 @@ pub fn fixture(name: &str) -> Option<Value> {
 }
 
 pub fn golden_dir() -> PathBuf {
-    std::env::var_os("TILAWA_GOLDEN_DIR").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(MAIN_CHECKOUT).join("parity/golden"))
+    std::env::var_os("TILAWA_GOLDEN_DIR").map(PathBuf::from).unwrap_or_else(|| repo_root().join("parity/golden"))
 }
 
 pub fn golden(name: &str) -> Option<Value> {
@@ -44,7 +48,7 @@ pub fn evidence_of(golden: &Value) -> Vec<PhonemeEvidence> {
 pub fn ref_path() -> PathBuf {
     std::env::var_os("TILAWA_REF_V3")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(MAIN_CHECKOUT).join("parity/node_modules/@tilawa/core/assets/ref-v3.json"))
+        .unwrap_or_else(|| repo_root().join("parity/node_modules/@tilawa/core/assets/ref-v3.json"))
 }
 
 /// The real `ref-v3` index, loaded once.

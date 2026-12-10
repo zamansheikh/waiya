@@ -128,8 +128,14 @@ void main() {
         location: const WordRef(1, 2, 2),
         due: due,
       );
-      bool marked() =>
-          find.byWidgetPredicate((w) => w is CustomPaint && (w.foregroundPainter is WavyUnderlinePainter || w.foregroundPainter is DottedOutlinePainter)).evaluate().isNotEmpty;
+      bool marked() => find
+          .byWidgetPredicate(
+            (w) =>
+                w is CustomPaint &&
+                (w.foregroundPainter is WavyUnderlinePainter || w.foregroundPainter is DottedOutlinePainter),
+          )
+          .evaluate()
+          .isNotEmpty;
       expect(marked(), isFalse);
       c.handle(m(MistakeState.suspected));
       await tester.pump();

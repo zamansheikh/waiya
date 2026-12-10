@@ -1,115 +1,224 @@
-# Waiya (واعية)
+<p align="center">
+  <img src="docs/showcase/icon.png" width="112" alt="Waiya app icon: the letter ʿayn in gold on deep teal">
+</p>
 
-An offline hifz companion for Android and iOS: it listens to your recitation, follows it word by word and flags
-memorization mistakes. The name is from 69:12, *"an ear that retains"* (أذن واعية). It
-runs on a Rust port of the Tilawa engine ([`@tilawa/core`](https://github.com/yazinsai/tilawa) by yazinsai), with a
-Flutter UI.
+<h1 align="center">Waiya <sub>واعية</sub></h1>
 
-**Status:** the engine is fully ported to Rust and gives upstream's output exactly, from raw audio to mistakes
-([docs/PORT.md](docs/PORT.md)); the app runs on it on Android and iOS: first-launch download, live following, mistakes,
-hifz mode ([docs/screenshots/](docs/screenshots/)). On a Pixel 6 it follows a live recitation word by word, the whole
-engine at 7.5% of real time. Not yet: older phones, iPhones, battery and memory (phase 5). Plan and porting rules:
-[docs/PLAN.md](docs/PLAN.md), [docs/PORTING.md](docs/PORTING.md).
+<p align="center">
+  <b>Recite the Quran aloud. Waiya follows you word by word, marks what you leave out,<br>
+  and hides the page until you have recited it.</b>
+</p>
 
-## Layout
+<p align="center">
+  <a href="https://github.com/zamansheikh/waiya/actions/workflows/ci.yml"><img src="https://github.com/zamansheikh/waiya/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea44f" alt="MIT licence"></a>
+  <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0 and later">
+  <img src="https://img.shields.io/badge/iOS-in%20development-9aa0a6?logo=apple&logoColor=white" alt="iOS in development">
+  <img src="https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white" alt="Flutter 3.50">
+  <img src="https://img.shields.io/badge/engine-Rust-b7410e?logo=rust&logoColor=white" alt="Rust engine">
+  <img src="https://img.shields.io/badge/works-offline-0B4F4A" alt="Works offline">
+</p>
 
-| Path | What |
+<p align="center">
+  <a href="#see-it-work">See it work</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#build-it-yourself">Build it</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a> ·
+  <a href="https://zamansheikh.github.io/waiya/privacy/">Privacy</a>
+</p>
+
+![Waiya: recite the Quran aloud and Waiya follows each word](docs/showcase/banner.png)
+
+Waiya is a free, open-source companion for **hifz**, memorizing the Quran. You recite out loud; it listens on your
+phone, follows along on a page in the Uthmani script, and marks the words and ayahs you skip, add or change. Nothing you
+recite leaves the phone.
+
+The name is from 69:12, *"an ear that retains"* (أُذُنٌ وَاعِيَةٌ). It runs on a Rust port of the open-source
+[Tilawa](https://github.com/yazinsai/tilawa) engine by yazinsai, with a Flutter app on top.
+
+> **Status:** 1.0.0 is ready for Google Play (closed testing first). It runs on Android 7.0 and later; the iOS build
+> works on the simulator and has not yet been tried on an iPhone.
+
+## See it work
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/showcase/follow.gif" width="260" alt="Waiya highlighting each word of Al-Fatihah as it is recited"><br>
+      <sub><b>Following</b>: the word being recited glows and the page moves along.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/showcase/hifz.gif" width="260" alt="Hifz mode revealing the words of Al-Baqarah as they are recited"><br>
+      <sub><b>Hifz mode</b>: words appear as you recite them; one left out shows in red.</sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Screen recordings of the app on a Pixel 6, driven by its practice mode (a scripted recitation through the real
+screens), so they show what the app does without anyone's voice.</sub>
+
+## Features
+
+- **Start anywhere.** Tap Recite and begin from any ayah; Waiya finds your place in the Quran and opens that page.
+- **Follows you word by word.** The word you are reciting glows, and the page keeps it in view.
+- **Marks your mistakes.** A word left out, an extra word, a different word, or a skipped passage is marked on the page
+  as soon as Waiya is sure of it, and listed when you stop.
+- **Hifz mode.** Choose the ayahs you are memorizing and the page hides them; each word appears only as you recite it.
+- **Listen before you recite.** Tap an ayah's number to hear it, play from there to the end of the surah, or repeat one
+  ayah until you know it, in the voice of 14 reciters (recordings from [EveryAyah](https://everyayah.com)).
+- **A summary when you stop:** accuracy, time, and every mistake, one tap from its place on the page.
+- **Private and offline.** The listening model runs on the phone. No account, no ads, no analytics; after a one-time
+  download (25 MB, or 68 MB for the Full model) it works without a connection.
+- **Comfortable to read:** light and dark pages, adjustable text size, surahs and juz, and it remembers where you
+  stopped.
+
+## Screens
+
+<table>
+  <tr>
+    <td><img src="docs/showcase/screen-01.jpg" alt="Home: recite from where you left off"></td>
+    <td><img src="docs/showcase/screen-02.jpg" alt="Following word by word"></td>
+    <td><img src="docs/showcase/screen-03.jpg" alt="A skipped passage marked on the page"></td>
+    <td><img src="docs/showcase/screen-04.jpg" alt="Hifz mode hiding the page"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/showcase/screen-05.jpg" alt="Session summary with mistakes"></td>
+    <td><img src="docs/showcase/screen-06.jpg" alt="Listening to an ayah"></td>
+    <td><img src="docs/showcase/screen-07.jpg" alt="Dark page"></td>
+    <td><img src="docs/showcase/screen-08.jpg" alt="Settings"></td>
+  </tr>
+</table>
+
+## How it works
+
+```mermaid
+flowchart LR
+    mic["Microphone<br/>16 kHz audio"] --> sig
+    subgraph rust["Rust engine (crates/tilawa-engine)"]
+        sig["Signal<br/>resample · voice detection · filterbank"] --> model["Listening model<br/>Tilawa v3 on ONNX Runtime"]
+        model --> listener["Listener<br/>what was said"]
+        listener --> tracker["Tracker<br/>where you are"]
+        listener --> checker["Checker<br/>what you missed"]
+    end
+    tracker --> ui["Flutter reader"]
+    checker --> ui
+```
+
+Every 320 ms of audio goes through a small streaming speech model trained on Quran recitation (Tilawa's v3 model, int8,
+run by ONNX Runtime). The **listener** turns its output into evidence of the sounds recited, the **tracker** matches
+that against the whole Quran to know where you are, and the **checker** compares what you recited with the text to find
+what was left out, added or changed. All of it runs on the phone, in Rust, called from Flutter through
+[flutter_rust_bridge](https://github.com/fzyzcjy/flutter_rust_bridge).
+
+The engine is a line-by-line port of [`@tilawa/core`](https://github.com/yazinsai/tilawa) 2.2.0 from TypeScript, and
+it gives upstream's output exactly ([docs/PORT.md](docs/PORT.md)):
+
+| Check | Result |
 |---|---|
-| `crates/tilawa-engine/` | The engine port: plain Rust, no FFI or Flutter |
-| `crates/tilawa-ort/` | The ONNX Runtime backend (`ort` crate) |
-| `crates/tilawa-cli/` | `tilawa bench`, `evidence`, `run`: the engine from the command line |
-| `rust/` | `rust_lib_waiya`, the bridge crate the app calls (`rust/src/api/`) |
-| `parity/` | Upstream's side of the comparison: the same input through onnxruntime-node |
-| `tools/` | Download scripts for the model and ONNX Runtime; `make-icon.py`, the app icon |
-| `assets/icon/` | The icon's source images and its font (Amiri, SIL OFL) |
-| `spikes/tract-trial/` | Phase 0's tract trial (rejected; kept for the record) |
-| `lib/` | The Flutter app |
-| `lib/src/rust/`, `rust/src/frb_generated.rs`, `rust_builder/` | Generated by flutter_rust_bridge |
-| `docs/PLAN.md`, `docs/PHASE0.md` | The plan, and what phase 0 measured |
+| Five real recitations, free and memorization, from raw audio and from recorded evidence | **20 of 20 identical** to upstream: every event in order, every mistake, both real skipped ayahs |
+| The tracker, step by step | 10 recorded runs and 89 generated scenarios, 15,286 steps, every event identical |
+| The listener's evidence | 937,037 numbers; the largest difference from upstream is 1.4 × 10⁻¹⁴ |
+| Speed on a Pixel 6 | the whole engine at **7.5% of real time** (41.5 s of recitation in 3.1 s); the model alone 17.9 ms per 320 ms |
 
-`Cargo.toml` at the root is a workspace over `crates/tilawa-engine`, `crates/tilawa-ort`, `crates/tilawa-cli` and
-`rust`.
+## Build it yourself
 
-## Setup
-
-ONNX Runtime and the model aren't in git. Once:
+You need Rust (rustup), Flutter 3.50, `flutter_rust_bridge_codegen` 2.13.0, and the Android NDK (Android) or Xcode
+(iOS). The app downloads its model on first launch; Android gets ONNX Runtime from Maven.
 
 ```bash
-tools/fetch-ort.sh          # ONNX Runtime for the Mac (the CLI)
-tools/fetch-ort-ios.sh      # ONNX Runtime for iOS, before the first iOS build
-tools/fetch-model.sh lite   # the lite model into models/, for the CLI
+git clone https://github.com/zamansheikh/waiya.git && cd waiya
+flutter run -d <device>                 # the Rust engine is compiled optimized even in debug builds
 ```
 
-Android gets ONNX Runtime from Maven, and the app downloads its model itself on first launch.
-
-## Build and test
-
-```bash
-cargo test                                # the Rust crates
-cargo run --release -p tilawa-cli -- bench models/lite   # the model's speed on this machine
-flutter_rust_bridge_codegen generate      # after changing rust/src/api
-flutter analyze && flutter test
-flutter build apk --debug
-flutter run -d <simulator id>             # see below about `flutter build ios --simulator`
-flutter test integration_test/model_test.dart -d DEVICE   # model timings on a device
-```
-
-The simulated engine (no microphone, scripted recitation with mistakes) is one flag away:
+For iOS, fetch ONNX Runtime once first: `tools/fetch-ort-ios.sh`. Without a microphone (or for screenshots), the
+practice mode drives the same screens with a scripted recitation:
 `flutter run --dart-define=WAIYA_FAKE_ENGINE=true`.
 
-## Checking the engine against upstream
+```bash
+flutter analyze && flutter test                    # the app
+cargo test --release -p tilawa-engine              # the engine, layer by layer against upstream's recorded runs
+flutter_rust_bridge_codegen generate               # after changing rust/src/api
+flutter build apk --release --split-per-abi        # about 59 MB for arm64 (ONNX Runtime is half of it)
+```
+
+<details>
+<summary><b>The command-line engine, and checking it against upstream</b></summary>
+
+```bash
+tools/fetch-ort.sh                                         # ONNX Runtime for the Mac
+tools/fetch-model.sh lite                                  # the lite model into models/
+cargo run --release -p tilawa-cli -- bench models/lite     # the model's speed on this machine
+```
 
 Upstream's own engine is the reference (`parity/`, needs Node and `npm install` there):
 
 ```bash
 parity/fetch-clips.sh && parity/make-golden.sh && node parity/steps.mjs   # five recitations, upstream's runs
 cargo build --release -p tilawa-cli && parity/check-port.sh             # 20 end-to-end comparisons
-cargo test --release -p tilawa-engine                                    # layer by layer
 ```
 
-## Trying it on a phone
+</details>
 
-1. Plug in the phone with USB debugging on (Android) and run `flutter devices` for its id.
-2. `flutter run -d DEVICE` (the Rust engine is compiled optimized even in debug builds). For an APK to share, build
-   one per CPU type, `flutter build apk --release --split-per-abi` (about 57 MB for arm64; a single APK carries ONNX
-   Runtime for every CPU type, 121 MB), or an App Bundle for the Play Store. First launch downloads the
-   model and reference (33 MB); grant the microphone; open a surah, tap the mic and recite.
-3. Timings on the phone: `flutter test integration_test/model_test.dart -d DEVICE`, and the whole engine on a real
-   recitation with a skipped ayah: run `(cd parity/clips && python3 -m http.server 8765)` on the Mac, then
-   `flutter test integration_test/engine_clip_test.dart -d DEVICE --dart-define=CLIP_HOST=<the Mac's LAN IP>`.
+<details>
+<summary><b>On a phone: timings and a real recitation</b></summary>
 
-Needs Rust (rustup), Flutter 3.50, `flutter_rust_bridge_codegen` 2.13.0, the Android NDK, Xcode, and Node for
-`parity/`. If `pod install` fails with a Unicode error, run it with `LANG=en_US.UTF-8`.
+- Model timings: `flutter test integration_test/model_test.dart -d DEVICE`.
+- The whole engine on a real recitation with a skipped ayah: serve the clips with
+  `(cd parity/clips && python3 -m http.server 8765)`, then
+  `flutter test integration_test/engine_clip_test.dart -d DEVICE --dart-define=CLIP_HOST=<the Mac's LAN IP>`.
+- If `pod install` fails with a Unicode error, run it with `LANG=en_US.UTF-8`. With Xcode 27,
+  `flutter build ios --simulator` can fail with *Framework 'rust_lib_waiya' not found*; building for a named simulator
+  (`flutter run -d`) works.
 
-With Xcode 27, `flutter build ios --simulator` can fail with *Framework 'rust_lib_waiya' not found*: for its generic
-"any simulator" destination Xcode doesn't schedule the Pods targets. Building for a named simulator (`flutter run -d`,
-`flutter test integration_test -d`) works.
+</details>
 
-## App icon
+<details>
+<summary><b>Project layout</b></summary>
 
-The letter ع (ʿayn, the heart of و-ع-ي, "to take in and keep"), whose head curves like an ear, in gold on deep teal,
-with sound arcs reaching it. To change it, edit `tools/make-icon.py`, then:
+| Path | What |
+|---|---|
+| `lib/` | The Flutter app: `reader/` (the page, following, hifz), `ui/` (home, settings, credits), `engine/` (the engine contract, the Rust adapter, practice mode, ayah listening) |
+| `crates/tilawa-engine/` | The engine port: plain Rust, no FFI or Flutter |
+| `crates/tilawa-ort/` | The ONNX Runtime backend (`ort` crate) |
+| `crates/tilawa-cli/` | `tilawa bench`, `evidence`, `run`: the engine from the command line |
+| `rust/` | `rust_lib_waiya`, the bridge crate the app calls (`rust/src/api/`) |
+| `parity/` | Upstream's side of the comparison: the same input through onnxruntime-node |
+| `upstream/` | The TypeScript source the port follows (`@tilawa/core` 2.2.0) |
+| `tools/` | Download scripts, the icon (`make-icon.py`), the upload key (`make-upload-key.sh`) |
+| `store/play/` | The Play Store listing, privacy policy, Console answers and graphics |
+| `docs/` | The plan, porting notes and results; the website and privacy page (GitHub Pages) |
+| `lib/src/rust/`, `rust/src/frb_generated.rs`, `rust_builder/` | Generated by flutter_rust_bridge |
 
-```bash
-python3 tools/make-icon.py              # assets/icon/*.png
-dart run flutter_launcher_icons         # every Android and iOS size
-```
+</details>
 
-## Releasing
+Releasing to Google Play is described in [store/play/README.md](store/play/README.md).
 
-A release build is signed with the upload key named in `android/key.properties` (`storeFile`, `storePassword`,
-`keyAlias`, `keyPassword`) when that file exists, and with the debug key otherwise; the file is never committed.
-`tools/make-upload-key.sh` creates the key once, in `~/Documents/_Secrets/android-signing/waiya/`.
+## Contributing
 
-```bash
-flutter build appbundle --release       # build/app/outputs/bundle/release/app-release.aab
-```
+Contributions are welcome: bug reports, recitation cases Waiya gets wrong, testing on more phones (and iPhones),
+and code. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and please follow the
+[code of conduct](CODE_OF_CONDUCT.md).
 
-`store/play/README.md` lists what Play Console asks for, what has been checked on the bundle, and the decisions left
-before publishing. The listing, privacy policy, Console answers and graphics are in `store/play/`; the privacy policy
-page in `docs/` is generated from `store/play/privacy-policy.md` by `store/play/tools/make-site.py`.
+If Waiya marked a mistake you did not make, or missed one you did, please
+[open a recitation issue](https://github.com/zamansheikh/waiya/issues/new?template=recitation.yml) with the surah, ayah
+and what you recited. Please don't attach recordings of your voice to public issues.
+
+## Privacy
+
+Waiya listens only while you are reciting, processes the sound on the phone, and never records, stores or sends it. It
+connects to the internet only to download the model (from tilawa.dev) and, when you listen to an ayah, that ayah's
+recitation (from everyayah.com). The full [privacy policy](https://zamansheikh.github.io/waiya/privacy/).
 
 ## Licence and credits
 
-MIT ([LICENSE](LICENSE)). The engine is a port of [Tilawa](https://github.com/yazinsai/tilawa) by yazinsai (MIT), and
-the app ships ONNX Runtime by Microsoft (MIT). See [NOTICE.md](NOTICE.md).
+Waiya is released under the [MIT licence](LICENSE). It stands on the work of others:
+
+- **[Tilawa](https://github.com/yazinsai/tilawa)** by yazinsai: the engine Waiya ports (MIT) and the v3 listening model
+  (CC BY 4.0), trained on Tarteel's tlog and other open recitation datasets.
+- **[Tanzil](https://tanzil.net)**: the Uthmani text of the Quran.
+- **[EveryAyah](https://everyayah.com)**: the recitations you can listen to.
+- **[ONNX Runtime](https://onnxruntime.ai)** by Microsoft (MIT) runs the model.
+- **[Amiri and Amiri Quran](https://github.com/aliftype/amiri)** (SIL OFL) set the text.
+
+Full notices are in [NOTICE.md](NOTICE.md) and on the app's Credits page.
