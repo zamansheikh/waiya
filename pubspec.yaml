@@ -40,6 +40,7 @@ dependencies:
   flutter_rust_bridge: 2.13.0
   path_provider: ^2.1.6
   record: ^7.2.0
+  shared_preferences: ^2.5.4
 
 dev_dependencies:
   flutter_test:
@@ -65,6 +66,20 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/quran/
+    - assets/icon/icon.png
+
+  fonts:
+    - family: AmiriQuran
+      fonts:
+        - asset: assets/fonts/AmiriQuran.ttf
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri-Regular.ttf
+        - asset: assets/fonts/Amiri-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

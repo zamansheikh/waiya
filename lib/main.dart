@@ -2,10 +2,14 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:waiya/app.dart';
+import 'package:waiya/data/quran.dart';
+import 'package:waiya/engine/engine_provider.dart';
 import 'package:waiya/mic_panel.dart';
 import 'package:waiya/spike_panel.dart';
 import 'package:waiya/src/rust/api/engine.dart';
 import 'package:waiya/src/rust/frb_generated.dart';
+import 'package:waiya/state/app_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,54 +22,28 @@ Future<void> main() async {
   } catch (e) {
     runtimeError = '$e';
   }
+  final (quran, settings) = await (QuranData.load(), AppSettings.load()).wait;
+  final info = engineInfo();
   runApp(
-    TilawaApp(
-      engine: engineInfo(),
-      spike: Column(
-        crossAxisAlignment: .stretch,
-        children: [
-          SpikePanel(appDir: appDir, runtimeError: runtimeError),
-          const MicPanel(),
-        ],
-      ),
+    WaiyaApp(
+      engine: createEngine(),
+      quran: quran,
+      settings: settings,
+      developerBuilder: (context) => developerPanels(info, appDir, runtimeError),
     ),
   );
 }
 
-/// Waiya. For now one page: which engine port it runs, and the phase 0 measurements (docs/PLAN.md).
-class TilawaApp extends StatelessWidget {
-  const TilawaApp({super.key, required this.engine, this.spike});
-
-  final EngineInfo engine;
-
-  /// The phase 0 panel; left out where there's no Rust library to call (widget tests).
-  final Widget? spike;
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Waiya',
-      theme: ThemeData(colorScheme: .fromSeed(seedColor: Colors.teal)),
-      home: Scaffold(
-        appBar: AppBar(title: const Text('Waiya')),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            ListTile(
-              title: const Text('Engine'),
-              subtitle: Text('Rust port ${engine.portVersion}'),
-            ),
-            ListTile(
-              title: const Text('Follows'),
-              subtitle: Text(
-                '@tilawa/core ${engine.upstreamSdk} '
-                '(${engine.upstreamCommit.substring(0, 7)})',
-              ),
-            ),
-            ?spike,
-          ],
-        ),
-      ),
-    );
-  }
-}
+/// The phase-0 panels (they call the real Rust bridge), reached from Settings > Developer.
+Widget developerPanels(EngineInfo info, String appDir, String? runtimeError) => Column(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: [
+    ListTile(title: const Text('Engine'), subtitle: Text('Rust port ${info.portVersion}')),
+    ListTile(
+      title: const Text('Follows'),
+      subtitle: Text('@tilawa/core ${info.upstreamSdk} (${info.upstreamCommit.substring(0, 7)})'),
+    ),
+    SpikePanel(appDir: appDir, runtimeError: runtimeError),
+    const MicPanel(),
+  ],
+);
