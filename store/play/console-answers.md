@@ -16,6 +16,8 @@ Why No: the microphone audio is processed on the device as it is heard, and is n
 
 Category: Reference, News, or Educational. Answer No to every question about violence, sexual content, language, controlled substances, gambling, and user interaction or sharing. Expected rating: Everyone, or PEGI 3.
 
+One Yes: **Online Content** ("content that isn't part of the initial app download, but can be accessed from the app"). The ayah recitations the user listens to are streamed from EveryAyah, like songs in a music app. It is a fixed, curated source of Quran recitation audio: no user-generated content, no AI-generated content, nothing that changes the rating. (The downloaded listening model is not content the user sees.)
+
 ## Target audience and content
 
 Age groups: 13 and over. Many children memorize the Quran, but choosing an age group under 13 puts the app under the Families policy, with its own review and requirements. The app collects nothing, so it could qualify later; for a first release, 13 and over is the simpler path. The privacy policy says the app is not directed at children under 13.
