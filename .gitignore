@@ -63,3 +63,4 @@ app.*.map.json
 
 # Agent worktrees and local Claude state
 /.claude/
+/parity/out/

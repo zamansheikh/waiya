@@ -76,3 +76,23 @@ impl InferenceBackend for OrtBackend {
         Ok(out)
     }
 }
+
+/// One ONNX Runtime session shared by several users (sessions that don't overlap: the lock makes sure).
+#[derive(Clone)]
+pub struct SharedOrt(pub std::sync::Arc<std::sync::Mutex<OrtBackend>>);
+
+impl SharedOrt {
+    pub fn new(backend: OrtBackend) -> Self {
+        Self(std::sync::Arc::new(std::sync::Mutex::new(backend)))
+    }
+}
+
+impl InferenceBackend for SharedOrt {
+    fn name(&self) -> &str {
+        "onnxruntime"
+    }
+
+    fn run(&mut self, feeds: Vec<(String, Tensor)>) -> Result<HashMap<String, Tensor>, BackendError> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).run(feeds)
+    }
+}

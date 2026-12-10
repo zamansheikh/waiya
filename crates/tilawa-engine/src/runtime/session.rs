@@ -1,9 +1,18 @@
-//! Upstream `src/runtime/session.ts`: the engine that runs the listener, tracker and checker on a session's audio.
-//! So far the evidence grid; the engine itself follows with the tracker and checker ports.
+//! Upstream `src/runtime/session.ts`: the engine that runs the listener, tracker and checker on a session's audio,
+//! and the evidence grid that cuts the listener's output into cells for them.
 
+use std::sync::Arc;
+
+use crate::engine::checker::{create_checker, Checker, CheckerOptions, CheckerPolicy, DeclaredPassage};
+use crate::engine::events::{CapabilityEvent, CheckerEvent, EngineEvent, WordRef, EVENT_SCHEMA_VERSION};
 use crate::engine::evidence::{DecodedPhoneme, PhonemeEvidence, TopKPosteriors};
 use crate::engine::multihead::HeadsBuffer;
+use crate::engine::reference::{PhraseAsset, ReferenceIndex};
+use crate::engine::tracker::{create_tracker, tracker_input, Tracker, TrackerMode, TrackerOptions, TrackerPassage, TRACKER_ACQUIRE_MS};
 use crate::js;
+use crate::runtime::capabilities::capabilities;
+use crate::runtime::listener::{Listener, ListenerOptions};
+use crate::runtime::model::{BackendError, InferenceBackend, ModelManifest};
 
 struct Post {
     k: usize,
@@ -99,5 +108,240 @@ impl EvidenceGrid {
             out.push(self.cut(self.held.len(), f64::INFINITY, None));
         }
         out
+    }
+}
+
+// ---- The engine: upstream `createEngine` and its sessions (memorization passages, free recitation). ----
+
+/// Upstream `MemorizationPassage`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MemorizationPassage {
+    pub surah: u32,
+    pub from_ayah: u32,
+    pub to_ayah: u32,
+}
+
+/// Upstream `SessionPolicy`, as the research session receives it (the public session's defaults live in the checker).
+#[derive(Debug, Clone, Default)]
+pub struct SessionPolicy {
+    /// A self-correction (or a recovered skip) goes `suspected` then `resolved`; count it as a mistake? Default false.
+    pub count_self_corrections: Option<bool>,
+    /// The tracker and checker see evidence in cells of this much audio on a fixed grid. Default: one CTC frame.
+    pub evidence_ms: Option<f64>,
+}
+
+/// Upstream `EngineOptions`.
+pub struct EngineOptions {
+    pub reference: Arc<ReferenceIndex>,
+    pub phrases: Option<PhraseAsset>,
+    pub manifest: ModelManifest,
+    /// Makes the inference backend for a session's listener (sessions don't overlap, so one shared runtime will do).
+    pub backend: Box<dyn Fn() -> Box<dyn InferenceBackend + Send> + Send + Sync>,
+    /// Keep every evidence cell for `Session::evidence` (parity runs, bug reports).
+    pub record_evidence: bool,
+}
+
+/// Upstream `Engine`.
+pub struct Engine {
+    options: EngineOptions,
+    caps: CapabilityEvent,
+}
+
+/// The session's mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SessionMode {
+    Memorization,
+    Free,
+}
+
+#[derive(Debug)]
+pub enum EngineError {
+    /// The model's inventory doesn't match the reference's.
+    Inventory(String),
+    /// No such passage in the reference.
+    Passage(String),
+    Backend(BackendError),
+    Evidence(String),
+}
+
+impl std::fmt::Display for EngineError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Inventory(s) | Self::Passage(s) | Self::Evidence(s) => f.write_str(s),
+            Self::Backend(e) => write!(f, "{e}"),
+        }
+    }
+}
+
+impl std::error::Error for EngineError {}
+
+pub fn create_engine(options: EngineOptions) -> Result<Engine, EngineError> {
+    let index = &options.reference;
+    if options.manifest.inventory != index.inventory_id {
+        return Err(EngineError::Inventory(format!(
+            "Model inventory {} does not match reference {}",
+            options.manifest.inventory, index.inventory_id
+        )));
+    }
+    let (supported, unsupported) = capabilities(&options.manifest.supported);
+    let caps = CapabilityEvent {
+        v: EVENT_SCHEMA_VERSION,
+        model_version: options.manifest.id.clone(),
+        reference_version: index.version.clone(),
+        supported,
+        unsupported,
+    };
+    Ok(Engine { options, caps })
+}
+
+impl Engine {
+    pub fn capabilities(&self) -> &CapabilityEvent {
+        &self.caps
+    }
+
+    /// The passage's first and last words: the first word of `from_ayah` and the last of `to_ayah` that have phonemes.
+    pub fn declare(&self, p: MemorizationPassage) -> Result<(WordRef, WordRef), EngineError> {
+        let index = &self.options.reference;
+        let words = |ayah: u32| index.words.iter().filter(move |w| w.surah == p.surah && w.ayah == ayah && w.end > w.start);
+        let first = words(p.from_ayah).next();
+        let last = words(p.to_ayah).last();
+        match (first, last) {
+            (Some(f), Some(l)) if p.to_ayah >= p.from_ayah => Ok((f.word_ref(), l.word_ref())),
+            _ => Err(EngineError::Passage(format!("No passage {}:{}-{}", p.surah, p.from_ayah, p.to_ayah))),
+        }
+    }
+
+    pub fn start_memorization(&self, passage: MemorizationPassage, policy: SessionPolicy) -> Result<Session, EngineError> {
+        let declared = self.declare(passage)?;
+        Ok(self.start(SessionMode::Memorization, Some(declared), policy))
+    }
+
+    pub fn start_free_recitation(&self, policy: SessionPolicy) -> Session {
+        self.start(SessionMode::Free, None, policy)
+    }
+
+    fn start(&self, mode: SessionMode, passage: Option<(WordRef, WordRef)>, policy: SessionPolicy) -> Session {
+        let o = &self.options;
+        let tracker = create_tracker(
+            o.reference.clone(),
+            TrackerOptions {
+                mode: Some(if passage.is_some() { TrackerMode::Memorization } else { TrackerMode::Free }),
+                phrases: o.phrases.clone(),
+                acquire_ms: Some(TRACKER_ACQUIRE_MS),
+                passage: passage.map(|(from, to)| TrackerPassage { from, to }),
+                ..Default::default()
+            },
+        );
+        let checker = create_checker(
+            o.reference.clone(),
+            CheckerOptions {
+                phrases: o.phrases.clone(),
+                policy: Some(CheckerPolicy {
+                    count_resolved: Some(policy.count_self_corrections.unwrap_or(false)),
+                    ..Default::default()
+                }),
+                passage: passage.map(|(from, to)| DeclaredPassage { from, to }),
+                ..Default::default()
+            },
+        );
+        let listener = Listener::new((o.backend)(), o.manifest.clone(), ListenerOptions { posteriors: true, ..Default::default() });
+        let frame_ms = f64::from(o.manifest.frame_ms);
+        Session {
+            mode,
+            passage,
+            capabilities: self.caps.clone(),
+            tracker,
+            checker,
+            listener,
+            cells: EvidenceGrid::new(policy.evidence_ms.unwrap_or(frame_ms)),
+            record: o.record_evidence,
+            recorded: Vec::new(),
+        }
+    }
+}
+
+/// Upstream `Session` (the research session; the public wrapper adds only lifecycle, which the app's thread owns).
+pub struct Session {
+    pub mode: SessionMode,
+    /// The declared passage's first and last words; None in free recitation.
+    pub passage: Option<(WordRef, WordRef)>,
+    pub capabilities: CapabilityEvent,
+    tracker: Tracker,
+    checker: Checker,
+    listener: Listener,
+    cells: EvidenceGrid,
+    record: bool,
+    recorded: Vec<PhonemeEvidence>,
+}
+
+impl Session {
+    fn step(&mut self, e: PhonemeEvidence) -> Result<Vec<EngineEvent>, EngineError> {
+        // Posteriors feed the checker's local-window check only; the tracker runs on the decode.
+        let out = self.tracker.push(&tracker_input(&e)).map_err(|e| EngineError::Evidence(format!("{e:?}")))?;
+        let checked = self.checker.push(&e, &out);
+        if self.record {
+            self.recorded.push(e);
+        }
+        Ok(out.into_iter().chain(checked).collect())
+    }
+
+    fn feed(&mut self, ready: Vec<PhonemeEvidence>) -> Result<Vec<EngineEvent>, EngineError> {
+        let mut events = Vec::new();
+        for e in ready {
+            events.extend(self.step(e)?);
+        }
+        Ok(events)
+    }
+
+    fn finish(&mut self) -> Vec<EngineEvent> {
+        let out = self.tracker.end();
+        let checked = self.checker.end(&out);
+        out.into_iter().chain(checked).collect()
+    }
+
+    /// Microphone or file audio at any sample rate.
+    pub fn push_audio(&mut self, samples: &[f32], sample_rate: u32) -> Result<Vec<EngineEvent>, EngineError> {
+        if let Some(e) = self.listener.push(samples, sample_rate).map_err(EngineError::Backend)? {
+            self.cells.add(&e);
+        }
+        let ready = self.cells.ready(Some(self.listener.decoded()));
+        self.feed(ready)
+    }
+
+    /// Drains the listener and decides every open error. (The v3 reference has word boundaries and v3 has no
+    /// insertion teacher, so upstream's end-of-session re-decoding never runs; it isn't ported.)
+    pub fn end(&mut self) -> Result<Vec<EngineEvent>, EngineError> {
+        if let Some(e) = self.listener.end().map_err(EngineError::Backend)? {
+            self.cells.add(&e);
+        }
+        let rest = self.cells.rest();
+        let mut events = self.feed(rest)?;
+        events.extend(self.finish());
+        Ok(events)
+    }
+
+    /// Evidence from another listener, bypassing the model; use `end_evidence` to finish.
+    pub fn push_evidence(&mut self, e: &PhonemeEvidence) -> Result<Vec<EngineEvent>, EngineError> {
+        self.cells.add(e);
+        let decoded = e.posteriors.as_ref().map(|p| p.start_frame + p.n_frames);
+        let ready = self.cells.ready(decoded);
+        self.feed(ready)
+    }
+
+    pub fn end_evidence(&mut self) -> Result<Vec<EngineEvent>, EngineError> {
+        let rest = self.cells.rest();
+        let mut events = self.feed(rest)?;
+        events.extend(self.finish());
+        Ok(events)
+    }
+
+    /// Confirmed errors, plus resolved ones when the policy counts self-corrections.
+    pub fn mistakes(&self) -> Vec<CheckerEvent> {
+        self.checker.mistakes()
+    }
+
+    /// The evidence so far, when the engine records it; otherwise empty.
+    pub fn evidence(&self) -> &[PhonemeEvidence] {
+        &self.recorded
     }
 }
