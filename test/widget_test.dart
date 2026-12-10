@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tilawa_mobile/main.dart';
-import 'package:tilawa_mobile/src/rust/api/engine.dart';
+import 'package:waiya/main.dart';
+import 'package:waiya/src/rust/api/engine.dart';
 
 void main() {
   testWidgets('Shows which engine port it runs', (tester) async {

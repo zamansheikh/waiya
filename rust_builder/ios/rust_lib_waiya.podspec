@@ -1,16 +1,16 @@
 #
 # To learn more about a Podspec see http://guides.cocoapods.org/syntax/podspec.html.
-# Run `pod lib lint rust_lib_tilawa.podspec` to validate before publishing.
+# Run `pod lib lint rust_lib_waiya.podspec` to validate before publishing.
 #
 Pod::Spec.new do |s|
-  s.name             = 'rust_lib_tilawa'
+  s.name             = 'rust_lib_waiya'
   s.version          = '0.0.1'
   s.summary          = 'A new Flutter FFI plugin project.'
   s.description      = <<-DESC
 A new Flutter FFI plugin project.
                        DESC
   s.homepage         = 'http://example.com'
-  s.license          = { :type => 'MIT', :file => '../../LICENSE' }
+  s.license          = { :type => 'MIT' } # the repository's LICENSE
   s.author           = { 'Your Company' => 'email@example.com' }
 
   # This will ensure the source files in Classes/ are included in the native
@@ -34,19 +34,19 @@ A new Flutter FFI plugin project.
   s.script_phase = {
     :name => 'Build Rust library',
     # First argument is relative path to the `rust` folder, second is name of rust library
-    :script => 'ORT_IOS_XCFWK_PATH="$PODS_TARGET_SRCROOT/Frameworks/onnxruntime.xcframework" sh "$PODS_TARGET_SRCROOT/../cargokit/build_pod.sh" ../../rust rust_lib_tilawa',
+    :script => 'ORT_IOS_XCFWK_PATH="$PODS_TARGET_SRCROOT/Frameworks/onnxruntime.xcframework" sh "$PODS_TARGET_SRCROOT/../cargokit/build_pod.sh" ../../rust rust_lib_waiya',
     :execution_position => :before_compile,
     :input_files => ['${BUILT_PRODUCTS_DIR}/cargokit_phony'],
     # Let XCode know that the static library referenced in -force_load below is
     # created by this build step.
-    :output_files => ["${BUILT_PRODUCTS_DIR}/librust_lib_tilawa.a"],
+    :output_files => ["${BUILT_PRODUCTS_DIR}/librust_lib_waiya.a"],
   }
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
     # Flutter.framework has no i386 slice, and ort can't link ONNX Runtime for the Intel simulator
     # (x86_64-apple-ios); simulators here are Apple silicon.
     'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386 x86_64',
-    'OTHER_LDFLAGS' => '-force_load ${BUILT_PRODUCTS_DIR}/librust_lib_tilawa.a',
+    'OTHER_LDFLAGS' => '-force_load ${BUILT_PRODUCTS_DIR}/librust_lib_waiya.a',
   }
   # The app can't have an Intel simulator slice either, with none here to link.
   s.user_target_xcconfig = { 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386 x86_64' }

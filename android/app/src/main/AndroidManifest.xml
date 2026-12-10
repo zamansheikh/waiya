@@ -4,7 +4,7 @@
     <!-- Downloading the model on first launch. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="tilawa_mobile"
+        android:label="Waiya"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

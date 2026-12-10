@@ -1,5 +1,5 @@
 [package]
-name = "rust_lib_tilawa"
+name = "rust_lib_waiya"
 description = "The bridge the Flutter app calls the Tilawa engine port through"
 version = "0.1.0"
 edition = "2021"

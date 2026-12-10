@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:tilawa_mobile/mic_panel.dart';
-import 'package:tilawa_mobile/spike_panel.dart';
-import 'package:tilawa_mobile/src/rust/api/engine.dart';
-import 'package:tilawa_mobile/src/rust/frb_generated.dart';
+import 'package:waiya/mic_panel.dart';
+import 'package:waiya/spike_panel.dart';
+import 'package:waiya/src/rust/api/engine.dart';
+import 'package:waiya/src/rust/frb_generated.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,7 +32,7 @@ Future<void> main() async {
   );
 }
 
-/// The app. For now one page: which engine port it runs, and the phase 0 measurements (docs/PLAN.md).
+/// Waiya. For now one page: which engine port it runs, and the phase 0 measurements (docs/PLAN.md).
 class TilawaApp extends StatelessWidget {
   const TilawaApp({super.key, required this.engine, this.spike});
 
@@ -44,10 +44,10 @@ class TilawaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Tilawa',
+      title: 'Waiya',
       theme: ThemeData(colorScheme: .fromSeed(seedColor: Colors.teal)),
       home: Scaffold(
-        appBar: AppBar(title: const Text('Tilawa')),
+        appBar: AppBar(title: const Text('Waiya')),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [

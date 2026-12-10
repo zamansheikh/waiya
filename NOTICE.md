@@ -36,6 +36,11 @@ on Android and the onnxruntime.xcframework from the Microsoft.ML.OnnxRuntime pac
 License, Copyright (c) Microsoft Corporation. Its third-party notices ship with those packages
 (ThirdPartyNotices.txt) and must reach the app's credits page with the rest.
 
+## Amiri
+
+The app icon's letter is drawn with the Amiri font (https://github.com/aliftype/amiri), Copyright the Amiri Project
+Authors, under the SIL Open Font License 1.1: `assets/icon/fonts/OFL-Amiri.txt`.
+
 ## Models and data
 
 The app will download Tilawa's models and Quran reference from tilawa.dev. Their training data and credits are listed

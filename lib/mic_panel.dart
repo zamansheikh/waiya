@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:record/record.dart';
-import 'package:tilawa_mobile/src/rust/api/audio.dart';
+import 'package:waiya/src/rust/api/audio.dart';
 
 /// Phase 0 (docs/PLAN.md): microphone audio reaching Rust. Records 16 kHz mono 16-bit PCM, the listener's input rate,
 /// and pushes every chunk into a Rust probe that counts it.

@@ -1,5 +1,5 @@
-name: tilawa_mobile
-description: "Offline Quran recitation follower: Flutter app on a Rust port of the Tilawa engine"
+name: waiya
+description: "Waiya: an offline hifz companion that listens to your recitation. Flutter app on a Rust port of the Tilawa engine."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -35,7 +35,7 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
-  rust_lib_tilawa:
+  rust_lib_waiya:
     path: rust_builder
   flutter_rust_bridge: 2.13.0
   path_provider: ^2.1.6
@@ -53,6 +53,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   integration_test:
     sdk: flutter
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -95,3 +96,14 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# App icon: drawn by tools/make-icon.py into assets/icon/, then `dart run flutter_launcher_icons` writes every size.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/icon.png"
+  remove_alpha_ios: true
+  adaptive_icon_background: "assets/icon/background.png"
+  adaptive_icon_foreground: "assets/icon/foreground.png"
+  adaptive_icon_foreground_inset: 0  # foreground.png is already drawn inside the safe zone
+  adaptive_icon_monochrome: "assets/icon/monochrome.png"

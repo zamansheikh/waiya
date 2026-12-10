@@ -1,4 +1,4 @@
-# Plan: Tilawa on a Rust core, with a Flutter app
+# Plan: Waiya, a Flutter app on a Rust port of the Tilawa engine
 
 Written 9 December 2026. Phase 0 is done (10 December): results in [PHASE0.md](PHASE0.md).
 
@@ -29,7 +29,7 @@ Upstream measured one session on a desktop (Apple M4, Node, 1.0 models). The wor
 lib/  Flutter app        screens, mushaf page, word highlight, mistakes, model download
   │   record package:    microphone → PCM16, 16 kHz, mono
   │   flutter_rust_bridge 2.13:   push_audio(bytes) →    ← Stream<Event>
-rust/  rust_lib_tilawa   the bridge: session handles, one worker thread per session, events to a StreamSink
+rust/  rust_lib_waiya    the bridge: session handles, one worker thread per session, events to a StreamSink
   │
 crates/tilawa-engine     the port: no FFI, no Flutter, no microphone
   ├─ runtime   resampler, fbank, SNR, listener (streaming Zipformer, greedy CTC, v2 heads)
@@ -139,5 +139,7 @@ differences, not typing.
 
 - **Model:** downloaded on first launch, not shipped in the app (9 December).
 - **Licence:** MIT (9 December). Upstream's MIT notice stays in `NOTICE.md`.
-- **Name:** not "Tilawa", which is upstream's; the new name is still to choose. Until then the code keeps
-  `tilawa_mobile` / `com.silifton.tilawa_mobile`.
+- **Name:** Waiya (واعية), from 69:12, "an ear that retains" (10 December). Apps already use Mutqin, Muhkam, Thabbit,
+  Tasmee', Lawh and Muraja'a. App id `com.silifton.waiya`; repository `zamansheikh/waiya`. A trademark search is still
+  to do before publishing.
+- **Icon:** the letter ع in gold on teal with sound arcs (`tools/make-icon.py`).

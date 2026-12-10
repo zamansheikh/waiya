@@ -1,21 +1,21 @@
 PODS:
   - Flutter (1.0.0)
-  - rust_lib_tilawa (0.0.1):
+  - rust_lib_waiya (0.0.1):
     - Flutter
 
 DEPENDENCIES:
   - Flutter (from `Flutter`)
-  - rust_lib_tilawa (from `.symlinks/plugins/rust_lib_tilawa/ios`)
+  - rust_lib_waiya (from `.symlinks/plugins/rust_lib_waiya/ios`)
 
 EXTERNAL SOURCES:
   Flutter:
     :path: Flutter
-  rust_lib_tilawa:
-    :path: ".symlinks/plugins/rust_lib_tilawa/ios"
+  rust_lib_waiya:
+    :path: ".symlinks/plugins/rust_lib_waiya/ios"
 
 SPEC CHECKSUMS:
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  rust_lib_tilawa: 4c683d0016b515ccab26ed1e79708d1bc59ba491
+  rust_lib_waiya: ad74c34f10fc7370df681e4bdb15e34459a79fba
 
 PODFILE CHECKSUM: 1540c7aa36b11d55f966c4100c4f693f8d1a7b10
 

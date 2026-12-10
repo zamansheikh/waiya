@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:tilawa_mobile/src/rust/api/engine.dart';
-import 'package:tilawa_mobile/src/rust/api/models.dart';
+import 'package:waiya/src/rust/api/engine.dart';
+import 'package:waiya/src/rust/api/models.dart';
 
 /// Phase 0 (docs/PLAN.md): download the lite model on first launch, then time it on this phone.
 class SpikePanel extends StatefulWidget {

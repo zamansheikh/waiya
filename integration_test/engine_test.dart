@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tilawa_mobile/main.dart';
-import 'package:tilawa_mobile/src/rust/api/engine.dart';
-import 'package:tilawa_mobile/src/rust/frb_generated.dart';
+import 'package:waiya/main.dart';
+import 'package:waiya/src/rust/api/engine.dart';
+import 'package:waiya/src/rust/frb_generated.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

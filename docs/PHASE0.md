@@ -1,5 +1,7 @@
 # Phase 0 results
 
+(Run while the app was still called tilawa-mobile; it is Waiya now. Paths below are current.)
+
 Done 9–10 December 2026. The question was whether the Tilawa model runs from Rust inside the Flutter app on both
 platforms, fast enough, before porting the engine (`docs/PLAN.md`).
 
@@ -57,7 +59,7 @@ tract 0.23.11 (pure Rust, no native library) loads the int8 model and runs it, a
 |---|---|---|
 | Mac (CLI, tests) | Microsoft's GitHub release, `tools/fetch-ort.sh` (sha256 from GitHub's digest) | `ort` with `load-dynamic`, `.ort/libonnxruntime.1.30.0.dylib` |
 | Android | Maven: `com.microsoft.onnxruntime:onnxruntime-android:1.30.0` (`android/app/build.gradle.kts`) | `ort` with `load-dynamic`, `libonnxruntime.so` by name |
-| iOS | Microsoft's NuGet package `Microsoft.ML.OnnxRuntime` 1.30.0, `tools/fetch-ort-ios.sh` (SHA-512 from NuGet's catalog) | `ort` linked statically (`ORT_IOS_XCFWK_PATH`), vendored by `rust_builder/ios/rust_lib_tilawa.podspec` |
+| iOS | Microsoft's NuGet package `Microsoft.ML.OnnxRuntime` 1.30.0, `tools/fetch-ort-ios.sh` (SHA-512 from NuGet's catalog) | `ort` linked statically (`ORT_IOS_XCFWK_PATH`), vendored by `rust_builder/ios/rust_lib_waiya.podspec` |
 
 iOS took four fixes, all in the repo now:
 

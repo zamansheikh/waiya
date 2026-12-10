@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:tilawa_mobile/src/rust/api/engine.dart';
-import 'package:tilawa_mobile/src/rust/api/models.dart';
-import 'package:tilawa_mobile/src/rust/frb_generated.dart';
+import 'package:waiya/src/rust/api/engine.dart';
+import 'package:waiya/src/rust/api/models.dart';
+import 'package:waiya/src/rust/frb_generated.dart';
 
 /// Phase 0 on a device: download the lite model, run 60 calls on one thread, and print the timings.
 void main() {

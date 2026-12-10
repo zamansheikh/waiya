@@ -1,4 +1,4 @@
-package com.silifton.tilawa_mobile
+package com.silifton.waiya
 
 import io.flutter.embedding.android.FlutterActivity
 
