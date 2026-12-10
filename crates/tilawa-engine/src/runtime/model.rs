@@ -65,6 +65,10 @@ pub struct ModelManifest {
     pub file: String,
     pub bytes: u64,
     pub sha256: String,
+    /// Error classes the model's evidence supports (upstream `LoadedModel.supported`, from the registry tier); the rest
+    /// are reported `unsupported`.
+    #[serde(default)]
+    pub supported: Vec<crate::engine::events::ErrorClass>,
 }
 
 impl ModelManifest {
