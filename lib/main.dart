@@ -26,7 +26,7 @@ Future<void> main() async {
   final info = engineInfo();
   runApp(
     WaiyaApp(
-      engine: createEngine(),
+      engine: createEngine(settings),
       quran: quran,
       settings: settings,
       developerBuilder: (context) => developerPanels(info, appDir, runtimeError),

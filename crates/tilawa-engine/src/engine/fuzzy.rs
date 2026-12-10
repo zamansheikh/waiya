@@ -7,7 +7,6 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use super::align::AlignmentOp;
@@ -164,7 +163,7 @@ const INF: f64 = f64::INFINITY;
 struct SubTables {
     codes: HashMap<char, usize>,
     tokens: Vec<char>,
-    rows: Vec<Option<(usize, Rc<Vec<f64>>)>>,
+    rows: Vec<Option<(usize, Arc<Vec<f64>>)>>,
 }
 
 thread_local! {
@@ -185,7 +184,7 @@ fn token_code(p: char) -> usize {
 }
 
 /// `subCost(ref, obs) + EDIT` by observed token code, or 0 on a match; rows grow as new tokens appear.
-fn sub_table(ref_code: usize) -> Rc<Vec<f64>> {
+fn sub_table(ref_code: usize) -> Arc<Vec<f64>> {
     SUB_TABLES.with(|t| {
         let mut t = t.borrow_mut();
         if let Some(Some((filled, row))) = t.rows.get(ref_code) {
@@ -195,7 +194,7 @@ fn sub_table(ref_code: usize) -> Rc<Vec<f64>> {
         }
         let ref_ = t.tokens[ref_code];
         let row: Vec<f64> = t.tokens.iter().map(|&obs| if ref_ == obs { 0.0 } else { sub_cost(ref_, obs) + EDIT }).collect();
-        let row = Rc::new(row);
+        let row = Arc::new(row);
         let filled = t.tokens.len();
         if t.rows.len() <= ref_code {
             t.rows.resize(ref_code + 1, None);
@@ -306,18 +305,18 @@ struct FitWalk<'a> {
     m: usize,
     floor: Vec<f64>,
     plain: Vec<f64>,
-    subs: HashMap<char, Rc<Vec<f64>>>,
+    subs: HashMap<char, Arc<Vec<f64>>>,
     rows: Vec<Vec<f64>>,
     found: Vec<FitBound>,
 }
 
 impl FitWalk<'_> {
     /// Per reference phoneme, what substituting it for each heard phoneme costs.
-    fn sub_row(&mut self, r: char) -> Rc<Vec<f64>> {
+    fn sub_row(&mut self, r: char) -> Arc<Vec<f64>> {
         if let Some(row) = self.subs.get(&r) {
             return row.clone();
         }
-        let row: Rc<Vec<f64>> = Rc::new((0..self.m).map(|j| sub_cost(r, self.obs[j])).collect());
+        let row: Arc<Vec<f64>> = Arc::new((0..self.m).map(|j| sub_cost(r, self.obs[j])).collect());
         self.subs.insert(r, row.clone());
         row
     }

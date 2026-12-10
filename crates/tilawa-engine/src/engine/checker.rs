@@ -28,7 +28,6 @@
 )]
 
 use std::collections::{HashMap, HashSet};
-use std::rc::Rc;
 use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
@@ -152,7 +151,7 @@ pub struct DeclaredPassage {
 pub struct CheckerOptions {
     pub v2: Option<CheckerV2Options>,
     /// Auxiliary listener evidence may veto only posterior-certified seam spellings.
-    pub seam_insertion: Option<Box<dyn Fn(&SeamInsertionCandidate) -> bool>>,
+    pub seam_insertion: Option<Box<dyn Fn(&SeamInsertionCandidate) -> bool + Send + Sync>>,
     pub policy: Option<CheckerPolicy>,
     /// Non-Quran phrases: an inserted block that is one of these (or a basmala) is not an added word.
     pub phrases: Option<PhraseAsset>,
@@ -419,7 +418,7 @@ pub(crate) struct Passage {
 /// What `createChecker` returns upstream (`Checker`): `push`, `end`, `mistakes`, `durations`.
 pub struct Checker {
     pub(crate) index: Arc<ReferenceIndex>,
-    pub(crate) options_seam_insertion: Option<Box<dyn Fn(&SeamInsertionCandidate) -> bool>>,
+    pub(crate) options_seam_insertion: Option<Box<dyn Fn(&SeamInsertionCandidate) -> bool + Send + Sync>>,
     pub(crate) policy: CheckerPolicy,
     pub(crate) confirm: Confirm,
     pub(crate) omission_due: bool,
@@ -507,7 +506,7 @@ pub struct Checker {
     pub(crate) cost_lo: i64,
     pub(crate) cost_hi: i64,
     pub(crate) del_cost: Vec<f64>,
-    pub(crate) row_costs: HashMap<char, Rc<RowCosts>>,
+    pub(crate) row_costs: HashMap<char, Arc<RowCosts>>,
     pub(crate) pronunciation_cfg: Option<PronunciationConfig>,
     pub(crate) judged_sites: HashSet<String>,
     /// Bumped whenever `obs` is re-cut (`obs = obs.slice(..)` upstream), standing in for `obs === window`.

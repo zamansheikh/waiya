@@ -445,7 +445,12 @@ class SummarySheet extends StatelessWidget {
                 ),
               ] else ...[
                 const SizedBox(height: 14),
-                Text('No mistakes. Well done.', style: theme.textTheme.bodyLarge?.copyWith(color: wc.teal)),
+                Text(
+                  recitedWords == 0
+                      ? 'No recitation was heard. Check the microphone and recite a little louder.'
+                      : 'No mistakes. Well done.',
+                  style: theme.textTheme.bodyLarge?.copyWith(color: recitedWords == 0 ? theme.hintColor : wc.teal),
+                ),
               ],
               const SizedBox(height: 16),
               Row(

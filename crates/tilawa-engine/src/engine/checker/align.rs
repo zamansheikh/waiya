@@ -3,7 +3,7 @@
 //! `wordSteps`, `fitSpan`, `suffixUnspoken`, `continuationFit`, `insertionFit`).
 
 use std::collections::{HashMap, HashSet};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use indexmap::IndexSet;
 
@@ -153,7 +153,7 @@ impl Checker {
     }
 
     /// Per-window cost tables: every cell cost depends only on the window position and the heard phoneme.
-    fn costs_for(&mut self, p: char) -> Rc<RowCosts> {
+    fn costs_for(&mut self, p: char) -> Arc<RowCosts> {
         if let Some(c) = self.row_costs.get(&p) {
             return c.clone();
         }
@@ -166,7 +166,7 @@ impl Checker {
         for i in 0..=n {
             ins[i] = insertion_cost(&self.ref_, self.lo as usize + i, p, Some(self.hi as usize));
         }
-        let c = Rc::new(RowCosts { sub, ins });
+        let c = Arc::new(RowCosts { sub, ins });
         self.row_costs.insert(p, c.clone());
         c
     }
@@ -238,7 +238,7 @@ impl Checker {
             op[i] = OP_DEL;
         }
         jumps(&mut d, &mut op, &mut jump_from, 0);
-        let costs: Vec<Rc<RowCosts>> = (0..m).map(|j| self.costs_for(self.obs[j].p)).collect();
+        let costs: Vec<Arc<RowCosts>> = (0..m).map(|j| self.costs_for(self.obs[j].p)).collect();
         for j in 1..=m {
             let p = self.obs[j - 1].p;
             let c = &costs[j - 1];
