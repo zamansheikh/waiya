@@ -47,7 +47,15 @@ umask 077
   echo "keyPassword=$pw"
 } > "$props"
 
-vault adopt "$props" --to android-signing/waiya/keystore.properties
+# Pair key.properties with its master in _Secrets. vault may not be on a plain sh's PATH; look in its usual place too.
+vault=$(command -v vault || true)
+[ -n "$vault" ] || [ ! -x "$HOME/.local/bin/vault" ] || vault="$HOME/.local/bin/vault"
+if [ -n "$vault" ]; then
+  "$vault" adopt "$props" --to android-signing/waiya/keystore.properties
+else
+  echo "Project Vault (vault) was not found. The key is made; to back up key.properties, run:" >&2
+  echo "  vault adopt $props --to android-signing/waiya/keystore.properties" >&2
+fi
 
 echo
 echo "Created $jks"

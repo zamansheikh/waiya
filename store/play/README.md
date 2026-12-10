@@ -17,7 +17,7 @@ Everything Play Console asks for, in the order it asks. Prepared for version 1.0
 
 ## Checked on the 1.0.0 bundle
 
-Built with `flutter build appbundle --release` on 10 December 2026, signed with the debug key because the upload key does not exist yet (see below).
+Built with `flutter build appbundle --release` on 10 December 2026 and signed with the upload key (see below).
 
 | | |
 |---|---|
@@ -36,14 +36,15 @@ Built with `flutter build appbundle --release` on 10 December 2026, signed with 
 
 Things only you can do or decide.
 
-1. **Create the upload key**, once: `sh tools/make-upload-key.sh`. It asks for a password, puts the key in `~/Documents/_Secrets/android-signing/waiya/waiya-upload.jks`, writes `android/key.properties` (gitignored) and pairs it with Project Vault. Then copy the key somewhere off this machine. With Play App Signing this is only the upload key: Google keeps the key users' phones see, and Play support can register a new upload key if this one is lost.
-2. **Build the signed bundle**: `flutter build appbundle --release`, then check that it is signed with your key and not the debug key: `keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab` should show `CN=Silifton`, not `CN=Android Debug`.
-3. **Decide about the sample recitation.** The demo downloads Mishary Alafasy's recitation of Al-Fatiha from everyayah.com when opened, and credits both. EveryAyah publishes no terms of use; its recordings are widely used by Quran apps, and the app never redistributes them (each phone downloads them from EveryAyah), but nobody has given written permission. Keep it as it is, write to EveryAyah first, or ship without the demo (the "See Waiya catch a mistake" card in `lib/ui/home_page.dart`).
-4. **Choose the contact email.** Play shows it publicly on the listing, and the privacy policy and site send people to it (and to the repository's issues).
-5. **Decide the package name for good.** It is `com.silifton.waiya`. Play never lets a published package name change.
+1. **Back up the upload key.** `waiya-upload.jks` and `keystore.properties` are in `~/Documents/_Secrets/android-signing/waiya/` (Project Vault keeps `android/key.properties` paired with the second). Put a copy somewhere off this machine too. With Play App Signing this is only the upload key: Google keeps the key users' phones see, and Play support can register a new upload key if this one is lost.
+2. **Decide about the sample recitation.** The demo downloads Mishary Alafasy's recitation of Al-Fatiha from everyayah.com when opened, and credits both. EveryAyah publishes no terms of use; its recordings are widely used by Quran apps, and the app never redistributes them (each phone downloads them from EveryAyah), but nobody has given written permission. Keep it as it is, write to EveryAyah first, or ship without the demo (the "See Waiya catch a mistake" card in `lib/ui/home_page.dart`).
+3. **Decide the package name for good.** It is `com.silifton.waiya`. Play never lets a published package name change.
 
 ## Settled already
 
+- **The upload key** was made on 10 December 2026 with `tools/make-upload-key.sh`: `CN=Silifton, O=Silifton, C=BD`, alias `upload`, valid until 2054, certificate SHA-256 `CE:91:08:6A:F9:E5:51:2A:C5:D8:39:A4:9A:64:11:DA:0D:1B:CB:B9:84:1C:3E:B2:0C:48:84:09:B5:AA:D6:0F`.
+- **The signed bundle**: `~/Desktop/waiya-playstore/waiya-1.0.0.aab` (version 1.0.0, code 1), built from commit `2a09e89` (later commits change only the store kit, site and tools), signed with that key (`keytool -printcert -jarfile` shows `CN=Silifton`). A new upload needs a higher version code: raise `version:` in `pubspec.yaml`.
+- **The contact email** is hello@silifton.com: on the listing, in the privacy policy and on the site.
 - **The model's licence.** The app downloads Tilawa's v3 listening model, released under CC BY 4.0 (upstream `docs/model-card.md`), which allows use in any app with attribution. The attribution, with the model's training sources, is on the app's Credits page and in `NOTICE.md`.
 - **The engine's licence.** `@tilawa/core` is MIT; the Rust port keeps its copyright notice (`NOTICE.md`, Credits page).
 - **Where the policy lives.** The repository is public (10 December 2026) and GitHub Pages serves `docs/` from `main`: the site at https://zamansheikh.github.io/waiya/ and the policy at https://zamansheikh.github.io/waiya/privacy/. `docs/.nojekyll` makes Pages serve the files as they are.

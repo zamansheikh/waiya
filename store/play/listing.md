@@ -73,7 +73,7 @@ First release. Recite the Quran aloud and Waiya follows each word, marks skipped
 | Free or paid | Free |
 | Contains ads | No |
 | In-app purchases | No |
-| Contact email | yours to choose, shown publicly on the listing; the privacy policy refers to it |
+| Contact email | hello@silifton.com |
 | Website | https://zamansheikh.github.io/waiya/ |
 | Privacy policy URL | https://zamansheikh.github.io/waiya/privacy/ |
 | Default language | English (United States) |

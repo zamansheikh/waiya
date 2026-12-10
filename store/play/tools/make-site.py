@@ -16,7 +16,9 @@ body = source.split("\n", 3)[3]  # without the title and the note on where it is
 
 
 def inline(t: str) -> str:
-    return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(t, quote=False))
+    t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(t, quote=False))
+    t = re.sub(r"(https://[^\s<]+[^\s<.,])", r'<a href="\1">\1</a>', t)
+    return re.sub(r"\b([\w.+-]+@[\w-]+\.[\w.]+[a-z])\b", r'<a href="mailto:\1">\1</a>', t)
 
 
 out: list[str] = []
@@ -79,8 +81,8 @@ page until you recite it.</p>
 anywhere.</p>
 <p>Waiya is a revision helper, not a replacement for a teacher: it can miss a mistake or mark one you did not make.</p>
 <h2>Support</h2>
-<p>Questions or problems: open an issue at <a href="https://github.com/zamansheikh/waiya/issues">github.com/zamansheikh/waiya</a>,
-or write to the contact email shown on Waiya's Google Play listing.</p>
+<p>Questions or problems: write to <a href="mailto:hello@silifton.com">hello@silifton.com</a>, or open an issue at
+<a href="https://github.com/zamansheikh/waiya/issues">github.com/zamansheikh/waiya</a>.</p>
 <footer class=muted><a href="privacy/">Privacy policy</a> · <a href="https://github.com/zamansheikh/waiya">Source code</a>
 (MIT) · Waiya follows your recitation with a port of the open-source Tilawa engine. Quran text from the Tanzil
 Project.</footer>

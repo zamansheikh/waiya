@@ -42,4 +42,4 @@ If this policy changes, the new version will be published at the same address wi
 
 ## Contact
 
-Questions about this policy: write to the contact email shown on Waiya's Google Play listing, or open an issue at https://github.com/zamansheikh/waiya/issues.
+Questions about this policy: write to hello@silifton.com, or open an issue at https://github.com/zamansheikh/waiya/issues.
