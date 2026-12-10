@@ -57,7 +57,8 @@ main{max-width:720px;margin:0 auto;padding:48px 24px 80px}header{display:flex;al
 header img{width:64px;height:64px;border-radius:16px}header a{color:inherit;text-decoration:none}
 .name{font:700 28px/1.1 Georgia,serif}.ar{color:var(--gold);margin-left:8px}
 h1{font:700 34px/1.2 Georgia,serif;margin:0 0 4px}h2{font:700 22px/1.3 Georgia,serif;margin:36px 0 8px;color:var(--accent)}
-.muted{color:var(--muted)}a{color:var(--accent)}li{margin:4px 0}footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.muted{color:var(--muted)}
+.cta{display:inline-block;margin:8px 0 4px;padding:14px 26px;border-radius:12px;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none}a{color:var(--accent)}li{margin:4px 0}footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
 </style>"""
 HEAD = ('<header><a href="{root}"><img src="{root}icon.png" alt=""></a><a href="{root}"><span class=name>Waiya'
         '<span class=ar lang=ar>واعية</span></span></a></header>')
@@ -74,6 +75,7 @@ TOP = '<!doctype html>\n<html lang=en><head><meta charset=utf-8><meta name=viewp
 (repo / "docs/index.html").write_text(f"""{TOP}<title>Waiya: recite and memorize the Quran</title>{STYLE}</head>
 <body><main>{HEAD.format(root='./')}
 <h1>Recite the Quran aloud. Waiya follows you.</h1>
+<p><a class=cta href="https://play.google.com/store/apps/details?id=com.silifton.waiya">Get it on Google Play</a></p>
 <p>Waiya listens as you recite and follows you word by word on a page in the Uthmani script. When you skip an ayah,
 leave out a word, add one or say a different one, it marks the place, so you know what to revise. Hifz mode hides the
 page until you recite it.</p>

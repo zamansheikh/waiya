@@ -41,6 +41,7 @@ Things only you can do or decide.
 
 ## Settled already
 
+- **Published on Google Play** on 10 December 2026: https://play.google.com/store/apps/details?id=com.silifton.waiya. The README and the site link to it.
 - **The upload key** was made on 10 December 2026 with `tools/make-upload-key.sh`: `CN=Silifton, O=Silifton, C=BD`, alias `upload`, valid until 2054, certificate SHA-256 `CE:91:08:6A:F9:E5:51:2A:C5:D8:39:A4:9A:64:11:DA:0D:1B:CB:B9:84:1C:3E:B2:0C:48:84:09:B5:AA:D6:0F`.
 - **The signed bundle**: `~/Desktop/waiya-playstore/waiya-1.0.0.aab` (version 1.0.0, code 1), built from commit `25b3f93` on 10 December 2026, with ayah listening and without the practice mode, signed with that key (`keytool -printcert -jarfile` shows `CN=Silifton`). A new upload needs a higher version code: raise `version:` in `pubspec.yaml`.
 - **The contact email** is hello@silifton.com: on the listing, in the privacy policy and on the site.

@@ -10,9 +10,13 @@
 </p>
 
 <p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.silifton.waiya"><img src="https://img.shields.io/badge/Get%20it%20on-Google%20Play-0B4F4A?style=for-the-badge&logo=googleplay&logoColor=white" alt="Get it on Google Play" height="46"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/zamansheikh/waiya/actions/workflows/ci.yml"><img src="https://github.com/zamansheikh/waiya/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea44f" alt="MIT licence"></a>
-  <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0 and later">
+  <a href="https://play.google.com/store/apps/details?id=com.silifton.waiya"><img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0 and later"></a>
   <img src="https://img.shields.io/badge/iOS-in%20development-9aa0a6?logo=apple&logoColor=white" alt="iOS in development">
   <img src="https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white" alt="Flutter 3.50">
   <img src="https://img.shields.io/badge/engine-Rust-b7410e?logo=rust&logoColor=white" alt="Rust engine">
@@ -20,6 +24,7 @@
 </p>
 
 <p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.silifton.waiya">Google Play</a> ·
   <a href="#see-it-work">See it work</a> ·
   <a href="#features">Features</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -37,8 +42,8 @@ recite leaves the phone.
 The name is from 69:12, *"an ear that retains"* (أُذُنٌ وَاعِيَةٌ). It runs on a Rust port of the open-source
 [Tilawa](https://github.com/yazinsai/tilawa) engine by yazinsai, with a Flutter app on top.
 
-> **Status:** 1.0.0 is ready for Google Play (closed testing first). It runs on Android 7.0 and later; the iOS build
-> works on the simulator and has not yet been tried on an iPhone.
+> **Get it on [Google Play](https://play.google.com/store/apps/details?id=com.silifton.waiya)**, free. It runs on Android 7.0 and later; the iOS build works on the simulator
+> and has not yet been tried on an iPhone.
 
 ## See it work
 
