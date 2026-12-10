@@ -1,6 +1,6 @@
 # Waiya privacy policy
 
-Effective 10 December 2026. Published from `docs/privacy/index.html`; change both together.
+Effective 10 December 2026. Published at https://zamansheikh.github.io/waiya/privacy/ from `docs/privacy/index.html`; edit this file, then run `store/play/tools/make-site.py`.
 
 Waiya is a Quran recitation app made by Silifton. This policy says what the app does with your information. In short: your recitation stays on your phone, and the app collects nothing about you.
 
@@ -42,4 +42,4 @@ If this policy changes, the new version will be published at the same address wi
 
 ## Contact
 
-Questions about this policy: write to the contact email shown on Waiya's Google Play listing.
+Questions about this policy: write to the contact email shown on Waiya's Google Play listing, or open an issue at https://github.com/zamansheikh/waiya/issues.

@@ -74,8 +74,8 @@ First release. Recite the Quran aloud and Waiya follows each word, marks skipped
 | Contains ads | No |
 | In-app purchases | No |
 | Contact email | yours to choose, shown publicly on the listing; the privacy policy refers to it |
-| Website | the site chosen for the privacy policy (see README) |
-| Privacy policy URL | the address where `docs/privacy/index.html` is published |
+| Website | https://zamansheikh.github.io/waiya/ |
+| Privacy policy URL | https://zamansheikh.github.io/waiya/privacy/ |
 | Default language | English (United States) |
 
 ## Graphics in this folder
