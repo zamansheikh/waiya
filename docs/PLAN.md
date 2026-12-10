@@ -1,7 +1,8 @@
 # Plan: Waiya, a Flutter app on a Rust port of the Tilawa engine
 
-Written 9 December 2026. Phases 0–4 are done (10 December): [PHASE0.md](PHASE0.md) and [PORT.md](PORT.md). What's
-left is phase 5, real phones.
+Written 9 December 2026. Phases 0–4 are done (10 December): [PHASE0.md](PHASE0.md) and [PORT.md](PORT.md). Phase 5 has
+begun: on a Pixel 6 the whole engine runs at 7.5% of real time and follows a live recitation (PORT.md). Still to do: a
+2020 mid-range phone, an iPhone, battery and memory.
 
 ## Goal
 

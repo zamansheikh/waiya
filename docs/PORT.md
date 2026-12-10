@@ -35,9 +35,17 @@ in order, and the mistakes, including both real skipped ayahs (`skipped_passage`
 | Mac | checker push | ~1 ms average, 11–28 ms worst (137 ms once, on the very first push) |
 | Android 37.1 emulator, in the app | engine load; 41.5 s of audio through the bridge | 0.5 s; 1.0 s |
 | iPhone 17 Pro simulator, in the app | engine load; 41.5 s of audio | 0.8 s; 1.9 s |
+| **Pixel 6** (Android 17), model only | one 320 ms call, one thread | 17.9 ms median (5.6% of real time) |
+| **Pixel 6**, in the app | engine load; 41.5 s of audio through the bridge, whole engine | 1.5 s; 3.1 s (7.5% of real time), same result as upstream |
 
-Evidence arrives in 40 ms cells, so the engine has room to spare. Real phones are still to measure
-(`integration_test/engine_clip_test.dart` prints the same line on any device).
+Evidence arrives in 40 ms cells, so the engine has room to spare. `integration_test/engine_clip_test.dart` prints the
+same line on any device.
+
+**Live on the Pixel 6** (10 December): a real recitation of Al-Fatiha from ayah 2 into the phone's microphone. The
+engine locked on within about five seconds ("two places match" first: the opening words also occur elsewhere), followed
+word by word to the last word, and ended with 25 words recited and no mistakes (Al-Fatiha has 29; the basmala wasn't
+recited, which free recitation doesn't count as a mistake). `docs/screenshots/09-pixel6-following-live.png`,
+`10-pixel6-summary-live.png`.
 
 ## Known differences that don't show in the output
 

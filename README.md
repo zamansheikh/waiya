@@ -7,7 +7,8 @@ Flutter UI.
 
 **Status:** the engine is fully ported to Rust and gives upstream's output exactly, from raw audio to mistakes
 ([docs/PORT.md](docs/PORT.md)); the app runs on it on Android and iOS: first-launch download, live following, mistakes,
-hifz mode ([docs/screenshots/](docs/screenshots/)). Not yet: real phones (phase 5). Plan and porting rules:
+hifz mode ([docs/screenshots/](docs/screenshots/)). On a Pixel 6 it follows a live recitation word by word, the whole
+engine at 7.5% of real time. Not yet: older phones, iPhones, battery and memory (phase 5). Plan and porting rules:
 [docs/PLAN.md](docs/PLAN.md), [docs/PORTING.md](docs/PORTING.md).
 
 ## Layout
@@ -69,7 +70,9 @@ cargo test --release -p tilawa-engine                                    # layer
 ## Trying it on a phone
 
 1. Plug in the phone with USB debugging on (Android) and run `flutter devices` for its id.
-2. `flutter run -d DEVICE` (the Rust engine is compiled optimized even in debug builds). First launch downloads the
+2. `flutter run -d DEVICE` (the Rust engine is compiled optimized even in debug builds). For an APK to share, build
+   one per CPU type, `flutter build apk --release --split-per-abi` (about 57 MB for arm64; a single APK carries ONNX
+   Runtime for every CPU type, 121 MB), or an App Bundle for the Play Store. First launch downloads the
    model and reference (33 MB); grant the microphone; open a surah, tap the mic and recite.
 3. Timings on the phone: `flutter test integration_test/model_test.dart -d DEVICE`, and the whole engine on a real
    recitation with a skipped ayah: run `(cd parity/clips && python3 -m http.server 8765)` on the Mac, then
