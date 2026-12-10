@@ -57,3 +57,6 @@ app.*.map.json
 /parity/node_modules/
 /rust_builder/ios/Frameworks/
 /spikes/*/target/
+/parity/clips/
+/parity/out/
+/parity/golden/

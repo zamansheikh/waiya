@@ -3,13 +3,13 @@
 //! It follows a reciter word by word and flags memorization mistakes, on the device. This crate is the engine only:
 //! no FFI, no Flutter, no microphone. The app reaches it through the bridge crate in `rust/`.
 //!
-//! The port is a faithful translation of upstream's TypeScript, checked against upstream's own output (`docs/PLAN.md`,
-//! "Porting rules" and "Checking the port"). [`js`] holds the JavaScript number semantics the translation keeps.
+//! The port is a faithful translation of upstream's TypeScript (vendored in `upstream/tilawa-core-2.2.0/`), checked
+//! against upstream's own output (`docs/PORTING.md`). [`js`] holds the JavaScript semantics the translation keeps.
 
 pub mod bench;
+pub mod engine;
 pub mod js;
-pub mod listener;
-pub mod model;
+pub mod runtime;
 
 /// This port's version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

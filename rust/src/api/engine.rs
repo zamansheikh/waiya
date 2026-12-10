@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use anyhow::{anyhow, Context, Result};
 use tilawa_engine::bench;
-use tilawa_engine::model::ModelManifest;
+use tilawa_engine::runtime::model::ModelManifest;
 use tilawa_ort::OrtBackend;
 
 /// The engine port the app runs, and the upstream release it follows.

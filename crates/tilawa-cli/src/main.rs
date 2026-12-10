@@ -9,7 +9,7 @@ use std::time::Instant;
 use std::{env, fs, process};
 
 use tilawa_engine::bench;
-use tilawa_engine::model::ModelManifest;
+use tilawa_engine::runtime::model::ModelManifest;
 use tilawa_ort::OrtBackend;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;

@@ -3,7 +3,7 @@
 
 use std::time::Instant;
 
-use crate::model::{BackendError, InferenceBackend, ModelManifest, Tensor, TensorData};
+use crate::runtime::model::{BackendError, InferenceBackend, ModelManifest, Tensor, TensorData};
 
 /// Deterministic stand-in features: a 32-bit LCG scaled to the range log-mel fbank values live in (-15..5).
 /// `parity/infer.mjs` generates the same numbers, bit for bit.

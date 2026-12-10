@@ -6,7 +6,7 @@ use std::path::Path;
 
 use ort::session::{Session, SessionInputValue, builder::GraphOptimizationLevel};
 use ort::value::{DynValue, Tensor as OrtTensor, TensorElementType, ValueType};
-use tilawa_engine::model::{BackendError, InferenceBackend, Tensor, TensorData};
+use tilawa_engine::runtime::model::{BackendError, InferenceBackend, Tensor, TensorData};
 
 /// Points `ort` at the ONNX Runtime library to load: a path, or a bare file name the system finds itself
 /// (`libonnxruntime.so` on Android). Call once, before the first model loads. Does nothing on iOS, where the runtime
