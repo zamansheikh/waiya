@@ -41,10 +41,12 @@ fn gap_decode_matches_upstream() {
     }
     let Some(index) = index() else { return };
     let mut any = 0;
+    let mut recorded = 0;
     for (i, c) in f["inter"].as_array().unwrap().iter().enumerate() {
         let obs: Vec<GapPhoneme> = match c["golden"].as_str() {
             Some(name) => {
                 let Some(g) = golden(name) else { continue };
+                recorded += 1;
                 let mut all: Vec<GapPhoneme> = evidence_of(&g).iter().flat_map(|e| e.phonemes.clone()).filter(|p| p.p != "|").collect();
                 if let Some(r) = c.get("obsRange") {
                     all = all[usize_of(&r[0])..usize_of(&r[1])].to_vec();
@@ -71,6 +73,11 @@ fn gap_decode_matches_upstream() {
         let got: Vec<Value> = out.iter().map(|g| json!({"fromFrame": g.from_frame, "toFrame": g.to_frame, "left": g.left, "right": g.right})).collect();
         json_close(&json!(got), &c["out"], 0.0, &format!("interWordGaps {i}"));
         any += out.len();
+    }
+    // Only the recorded runs have real gaps; without them (CI, a fresh clone) the check above still ran on the rest.
+    if recorded == 0 {
+        eprintln!("skipped: no recorded runs, so no real gaps to find");
+        return;
     }
     assert!(any > 0, "some real gaps are found");
 }

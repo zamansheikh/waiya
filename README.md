@@ -5,7 +5,7 @@
 <h1 align="center">Waiya <sub>واعية</sub></h1>
 
 <p align="center">
-  <b>Recite the Quran aloud. Waiya follows you word by word, marks what you leave out,<br>
+  <b>Recite the Quran aloud. Waiya follows you word by word, marks what you leave out,
   and hides the page until you have recited it.</b>
 </p>
 
@@ -92,18 +92,7 @@ screens), so they show what the app does without anyone's voice.</sub>
 
 ## How it works
 
-```mermaid
-flowchart LR
-    mic["Microphone<br/>16 kHz audio"] --> sig
-    subgraph rust["Rust engine (crates/tilawa-engine)"]
-        sig["Signal<br/>resample · voice detection · filterbank"] --> model["Listening model<br/>Tilawa v3 on ONNX Runtime"]
-        model --> listener["Listener<br/>what was said"]
-        listener --> tracker["Tracker<br/>where you are"]
-        listener --> checker["Checker<br/>what you missed"]
-    end
-    tracker --> ui["Flutter reader"]
-    checker --> ui
-```
+<p align="center"><img src="docs/showcase/how-it-works.png" width="900" alt="Microphone to signal processing, the listening model, the listener, then the tracker (where you are) and checker (what you missed), and on to the Flutter reader; everything but the reader is the Rust engine on the phone"></p>
 
 Every 320 ms of audio goes through a small streaming speech model trained on Quran recitation (Tilawa's v3 model, int8,
 run by ONNX Runtime). The **listener** turns its output into evidence of the sounds recited, the **tracker** matches

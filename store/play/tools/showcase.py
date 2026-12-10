@@ -68,4 +68,46 @@ subprocess.run(
     check=True, capture_output=True,
 )
 page.unlink()
-print(f"wrote icon.png, banner.png and screen-*.jpg to {out}")
+
+
+def box(x, y, w, h, title, sub, accent=False):
+    stroke = "#B8862F" if accent else "#0B4F4A"
+    fill = "#FFF8E6" if accent else "#FFFFFF"
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="{fill}" stroke="{stroke}" stroke-width="2"/>'
+            f'<text x="{x + w / 2}" y="{y + h / 2 - 4}" class="t">{title}</text>'
+            f'<text x="{x + w / 2}" y="{y + h / 2 + 18}" class="s">{sub}</text>')
+
+
+def arrow(x1, y1, x2, y2):
+    return f'<path d="M{x1},{y1} C{(x1 + x2) / 2},{y1} {(x1 + x2) / 2},{y2} {x2},{y2}" class="a" marker-end="url(#h)"/>'
+
+
+# How it works: the path from the microphone to the page.
+svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380">
+<defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+<path d="M0,0 L10,5 L0,10 z" fill="#0B4F4A"/></marker></defs>
+<style>.t{{font:600 17px Plex;fill:#0B3B37;text-anchor:middle}} .s{{font:400 13px Plex;fill:#5E6B67;text-anchor:middle}}
+.a{{fill:none;stroke:#0B4F4A;stroke-width:2}} .h{{font:600 14px Plex;fill:#B8862F;letter-spacing:.5px}}</style>
+<rect width="1200" height="380" rx="22" fill="#FBF7EC"/>
+<rect x="196" y="34" width="772" height="312" rx="20" fill="#F1E9D2" stroke="#D9C48D" stroke-width="1.5"/>
+<text x="220" y="66" class="h">RUST ENGINE · crates/tilawa-engine · on the phone</text>
+{box(24, 150, 148, 80, "Microphone", "16 kHz audio")}
+{box(222, 150, 168, 80, "Signal", "resample · filterbank")}
+{box(412, 150, 168, 80, "Listening model", "Tilawa v3 · ONNX Runtime", accent=True)}
+{box(602, 150, 140, 80, "Listener", "what was said")}
+{box(786, 84, 158, 80, "Tracker", "where you are")}
+{box(786, 216, 158, 80, "Checker", "what you missed")}
+{box(1010, 150, 166, 80, "Flutter reader", "the page you see")}
+{arrow(172, 190, 220, 190)}{arrow(390, 190, 410, 190)}{arrow(580, 190, 600, 190)}
+{arrow(742, 190, 784, 124)}{arrow(742, 190, 784, 256)}{arrow(944, 124, 1008, 190)}{arrow(944, 256, 1008, 190)}
+</svg>"""
+page.write_text(f"""<!doctype html><meta charset=utf-8><style>{fonts}*{{margin:0}}body{{width:1200px;height:380px;overflow:hidden}}
+</style>{svg}""")
+subprocess.run(
+    [chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
+     "--window-size=1200,380", f"--screenshot={out / 'how-it-works.png'}", "--allow-file-access-from-files",
+     "--virtual-time-budget=3000", f"file://{page}"],
+    check=True, capture_output=True,
+)
+page.unlink()
+print(f"wrote icon.png, banner.png, how-it-works.png and screen-*.jpg to {out}")
