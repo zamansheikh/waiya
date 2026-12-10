@@ -117,34 +117,38 @@ You need Rust (rustup), Flutter 3.50, `flutter_rust_bridge_codegen` 2.13.0, and 
 
 ```bash
 git clone https://github.com/zamansheikh/waiya.git && cd waiya
-flutter run -d <device>                 # the Rust engine is compiled optimized even in debug builds
+flutter run -d <device>
 ```
+
+The Rust engine is compiled with optimizations even in debug builds, so a debug run listens at full speed.
 
 For iOS, fetch ONNX Runtime once first: `tools/fetch-ort-ios.sh`. Without a microphone (or for screenshots), the
 practice mode drives the same screens with a scripted recitation:
 `flutter run --dart-define=WAIYA_FAKE_ENGINE=true`.
 
 ```bash
-flutter analyze && flutter test                    # the app
-cargo test --release -p tilawa-engine              # the engine, layer by layer against upstream's recorded runs
-flutter_rust_bridge_codegen generate               # after changing rust/src/api
-flutter build apk --release --split-per-abi        # about 59 MB for arm64 (ONNX Runtime is half of it)
+flutter analyze && flutter test               # the app
+cargo test --release -p tilawa-engine         # the engine, against upstream
+flutter_rust_bridge_codegen generate          # after changing rust/src/api
+flutter build apk --release --split-per-abi   # about 59 MB for arm64
 ```
 
 <details>
 <summary><b>The command-line engine, and checking it against upstream</b></summary>
 
 ```bash
-tools/fetch-ort.sh                                         # ONNX Runtime for the Mac
-tools/fetch-model.sh lite                                  # the lite model into models/
-cargo run --release -p tilawa-cli -- bench models/lite     # the model's speed on this machine
+tools/fetch-ort.sh                            # ONNX Runtime for the Mac
+tools/fetch-model.sh lite                     # the model, into models/
+cargo run --release -p tilawa-cli -- bench models/lite
 ```
 
 Upstream's own engine is the reference (`parity/`, needs Node and `npm install` there):
 
 ```bash
-parity/fetch-clips.sh && parity/make-golden.sh && node parity/steps.mjs   # five recitations, upstream's runs
-cargo build --release -p tilawa-cli && parity/check-port.sh             # 20 end-to-end comparisons
+# Five real recitations, run through upstream's engine
+parity/fetch-clips.sh && parity/make-golden.sh && node parity/steps.mjs
+# The same through the Rust port: 20 end-to-end comparisons
+cargo build --release -p tilawa-cli && parity/check-port.sh
 ```
 
 </details>
