@@ -56,7 +56,8 @@ The full list is in `docs/PLAN.md`. The ones that break parity silently:
 ## Rules
 
 - **Nothing leaves the phone.** The only network use is downloading the model and the reference from tilawa.dev (or a
-  mirror) and the sample recitation from everyayah.com. No analytics, accounts or ads. The privacy policy
+  mirror) and, when the user listens to an ayah, its recitation from everyayah.com (`lib/engine/ayah_audio.dart`). No
+  analytics, accounts or ads. The privacy policy
   (`store/play/privacy-policy.md`) and Play's Data safety answers (`store/play/console-answers.md`) say so: a change
   here changes them too.
 - **Never commit recordings** of anyone's recitation, ours included. Parity clips live outside the repo.

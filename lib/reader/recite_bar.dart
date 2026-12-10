@@ -200,7 +200,7 @@ class TrackerChip extends StatelessWidget {
   }
 
   Widget _chip(BuildContext context, TrackerState state, WaiyaColors wc) {
-    // Before audio flows (loading the engine, or downloading a sample recitation) nothing is being searched yet.
+    // Before audio flows (while the engine loads) nothing is being searched yet.
     final (label, icon) = controller.phase.value == ReaderPhase.starting
         ? ('Getting ready…', Icons.hourglass_top_rounded)
         : describe(state);

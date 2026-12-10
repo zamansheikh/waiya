@@ -62,12 +62,6 @@ class FakeRecitationEngine implements RecitationEngine, StartHintable {
   Future<void> warmUp() async {}
 
   @override
-  Future<DemoSession> startDemo(DemoRecitation demo) async {
-    final inner = await start(passage: demo.passage);
-    return _FakeDemoSession(inner, Duration(milliseconds: (demo.ayahs.length * 4500 / speed).round()));
-  }
-
-  @override
   WordRef? startHint;
 
   @override
@@ -356,29 +350,5 @@ class _FakeSession implements RecitationSession {
       duration: Duration(milliseconds: _now),
       lastWord: _lastWord,
     );
-  }
-}
-
-/// The simulated engine's demo: its usual walk through the passage, "finished" after about as long as the audio.
-class _FakeDemoSession implements DemoSession {
-  _FakeDemoSession(this._inner, Duration length) {
-    _timer = Timer(length, () => _finished.isCompleted ? null : _finished.complete());
-  }
-
-  final RecitationSession _inner;
-  final _finished = Completer<void>();
-  late final Timer _timer;
-
-  @override
-  Stream<RecitationEvent> get events => _inner.events;
-
-  @override
-  Future<void> get finished => _finished.future;
-
-  @override
-  Future<SessionSummary> stop() {
-    _timer.cancel();
-    if (!_finished.isCompleted) _finished.complete();
-    return _inner.stop();
   }
 }

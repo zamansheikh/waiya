@@ -23,10 +23,10 @@ const _credits = [
         'Copyright (c) 2026 yazinsai, under the MIT License.',
   ),
   _Credit(
-    'Sample recitation',
+    'Ayah recitations',
     'EveryAyah.com',
-    'The sample recitation (Mishary Rashid Alafasy) is downloaded from everyayah.com when you open it; it is not '
-        'part of the app.',
+    'The recitations you can listen to are from EveryAyah.com, by the reciters named in Settings. Each ayah is '
+        'downloaded from EveryAyah the first time you play it and kept on your phone; none is part of the app.',
   ),
   _Credit(
     'ONNX Runtime',

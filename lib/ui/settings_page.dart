@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:waiya/engine/ayah_audio.dart';
 import 'package:waiya/reader/word_view.dart';
 import 'package:waiya/state/app_state.dart';
 import 'package:waiya/theme/theme.dart';
@@ -70,6 +71,16 @@ class SettingsPage extends StatelessWidget {
               onChanged: s.setHifzDefault,
             ),
             const SizedBox(height: 12),
+            _section(context, 'Reciter'),
+            ListTile(
+              key: const Key('reciter'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(_reciterLabel(reciterById(s.reciterId))),
+              subtitle: const Text('Plays when you listen to an ayah. Recordings from EveryAyah.com'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _pickReciter(context, s),
+            ),
+            const SizedBox(height: 12),
             _section(context, 'Listening model'),
             SegmentedButton<ModelTier>(
               showSelectedIcon: false,
@@ -113,6 +124,42 @@ class SettingsPage extends StatelessWidget {
       ),
     );
   }
+
+  static String _reciterLabel(Reciter r) => r.style == null ? r.name : '${r.name} (${r.style})';
+
+  Future<void> _pickReciter(BuildContext context, AppSettings s) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheet) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      maxChildSize: 0.9,
+      builder: (context, scroll) => ListView(
+        controller: scroll,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+            child: Text(
+              'Reciter',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+          for (final r in reciters)
+            ListTile(
+              title: Text(r.name),
+              subtitle: r.style == null ? null : Text(r.style!),
+              trailing: r.id == s.reciterId
+                  ? Icon(Icons.check_rounded, color: Theme.of(context).colorScheme.primary)
+                  : null,
+              onTap: () {
+                s.setReciter(r.id);
+                Navigator.pop(sheet);
+              },
+            ),
+        ],
+      ),
+    ),
+  );
 
   Widget _section(BuildContext context, String t) => Padding(
     padding: const EdgeInsets.only(bottom: 10, top: 4),

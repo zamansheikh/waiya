@@ -172,7 +172,11 @@ class _WordViewState extends State<WordView> with TickerProviderStateMixin {
       padding: EdgeInsets.symmetric(horizontal: widget.fontSize * 0.12, vertical: widget.fontSize * 0.28),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        color: v.current ? wc.goldGlow.withValues(alpha: 0.28) : Colors.transparent,
+        color: v.current
+            ? wc.goldGlow.withValues(alpha: 0.28)
+            : v.listening
+            ? wc.teal.withValues(alpha: 0.16)
+            : Colors.transparent,
         boxShadow: [
           if (v.current) BoxShadow(color: wc.goldGlow.withValues(alpha: 0.42), blurRadius: 16, spreadRadius: 1),
         ],

@@ -1,10 +1,10 @@
-import 'dart:math';
 import 'dart:async';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:waiya/data/quran.dart';
+import 'package:waiya/engine/ayah_audio.dart';
 import 'package:waiya/engine/recitation.dart';
 import 'package:waiya/reader/recite_bar.dart';
 import 'package:waiya/reader/reader_controller.dart';
@@ -17,14 +17,7 @@ import 'package:waiya/widgets/ornaments.dart';
 
 /// The surah as Quran text, with live following when the reciter recites.
 class ReaderScreen extends StatefulWidget {
-  const ReaderScreen({
-    super.key,
-    required this.surah,
-    this.initialAyah,
-    this.heroTag,
-    this.startReciting = false,
-    this.demo,
-  });
+  const ReaderScreen({super.key, required this.surah, this.initialAyah, this.heroTag, this.startReciting = false});
 
   final int surah;
   final int? initialAyah;
@@ -34,9 +27,6 @@ class ReaderScreen extends StatefulWidget {
 
   /// Begin free recitation as soon as the screen opens (the Home "Recite" button).
   final bool startReciting;
-
-  /// Play this recorded recitation through the engine as soon as the screen opens (the Home demo card).
-  final DemoRecitation? demo;
 
   @override
   State<ReaderScreen> createState() => _ReaderScreenState();
@@ -56,6 +46,23 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   ReaderController get ctl => _ctl!;
 
+  /// The recite controls (and the listen bar) drawn over the bottom of the page, and their height once laid out: the
+  /// page ends this far below its last line, so the last ayah can rise just clear of them and no further.
+  final _overlayKey = GlobalKey();
+
+  /// The top of the controls' area where the page still shows through (their fade begins).
+  static const _barClearTop = 34.0;
+  double _cover = 200;
+
+  void _measureCover() {
+    final h = _overlayKey.currentContext?.size?.height;
+    if (h != null && (h - _cover).abs() > 0.5 && mounted) setState(() => _cover = h);
+  }
+
+  /// Plays ayahs aloud (EveryAyah), for listening before reciting.
+  late final AyahPlayer _player;
+  int? _playedAyah;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -67,6 +74,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
       surah: widget.surah,
       onPlace: (w) => scope.settings.remember(w.surah, w.ayah),
     );
+    _player =
+        scope.ayahPlayer?.call() ??
+        AyahPlayer(source: EveryAyahCache.shared, out: JustAudioOut.new, ayahCount: (s) => scope.quran.ayahs(s).length);
+    _player.addListener(_onPlayer);
     ctl.setHifz(scope.settings.hifzDefault);
     ctl.revealHandler = (c) => _reveal(c as BuildContext);
     ctl.onCurrentChanged = _currentChanged;
@@ -78,12 +89,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
       scope.settings.remember(widget.surah, widget.initialAyah ?? 1);
       _consumeScroll(animate: false);
       if (widget.startReciting) _toggleSession();
-      if (widget.demo case final demo?) _startDemo(demo);
     });
   }
 
   @override
   void dispose() {
+    _player.removeListener(_onPlayer);
+    _player.dispose();
     _resumeTimer?.cancel();
     _ctl?.removeListener(_structure);
     _ctl?.dispose();
@@ -96,6 +108,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   void _structure() {
     if (!mounted) return;
+    if (_player.active && _player.surah != ctl.surah) unawaited(_player.stop());
     if (_shownSurah != null && _shownSurah != ctl.surah && _scroll.hasClients) {
       _scroll.jumpTo(0);
       _chunkHeights.clear();
@@ -179,12 +192,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
     if (viewport == null) return;
     final pos = _scroll.position;
     final target = viewport.getOffsetToReveal(ro, 0.36).offset.clamp(pos.minScrollExtent, pos.maxScrollExtent);
-    if ((target - pos.pixels).abs() < pos.viewportDimension * 0.2) return;
+    // Where the word is now, from the top of the page's viewport; under the controls counts as out of sight.
+    final top = viewport.getOffsetToReveal(ro, 0).offset - pos.pixels;
+    final bottom = top + (ro is RenderBox ? ro.size.height : 0);
+    final outOfSight = top < 0 || bottom > pos.viewportDimension - (_cover - _barClearTop);
+    if (!outOfSight && (target - pos.pixels).abs() < pos.viewportDimension * 0.2) return;
+    if ((target - pos.pixels).abs() < 1) return;
     pos.animateTo(target, duration: c.motion(const Duration(milliseconds: 650)), curve: Curves.easeInOutCubic);
   }
 
   bool _onScroll(ScrollNotification n) {
-    if (n is ScrollStartNotification && n.dragDetails != null && ctl.sessionActive) {
+    if (n is ScrollStartNotification && n.dragDetails != null && (ctl.sessionActive || _player.active)) {
       _pausedUntil = DateTime.now().add(const Duration(seconds: 5));
       _resumeTimer?.cancel();
       _resumeTimer = Timer(const Duration(seconds: 5), () {
@@ -211,6 +229,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       return;
     }
     if (ctl.phase.value != ReaderPhase.idle) return;
+    await _player.stop();
     if (ctl.hifz && ctl.passage == null) {
       final ok = await _pickRange(memorize: true);
       if (!ok) return;
@@ -229,24 +248,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Waiya needs the microphone to listen. Allow it in Settings.')));
     }
-  }
-
-  /// Plays the demo recitation through the engine; when it has played to the end, stops and shows the summary.
-  Future<void> _startDemo(DemoRecitation demo) async {
-    ctl.setHifz(false);
-    try {
-      await ctl.start(demo: demo);
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('The sample recitation could not be loaded. Check the internet connection. ($e)')),
-      );
-      return;
-    }
-    await ctl.demoFinished;
-    // A moment for the engine to confirm what it heard last, as a reciter would pause before stopping.
-    await Future<void>.delayed(const Duration(milliseconds: 1500));
-    if (mounted && ctl.sessionActive) await _stop();
   }
 
   WordRef _focusWord() {
@@ -303,6 +304,28 @@ class _ReaderScreenState extends State<ReaderScreen> {
     showMistakeSheet(context, m, ctl.quran.word(ctl.layout.ref(idx)));
   }
 
+  void _listen(int ayah, {bool continuous = false}) {
+    _player.reciter = reciterById(AppScope.of(context).settings.reciterId);
+    _pausedUntil = DateTime.fromMillisecondsSinceEpoch(0);
+    unawaited(_player.listen(ctl.surah, ayah, continuous: continuous));
+  }
+
+  /// The player moved on: tint the ayah it plays, keep it in sight when going ayah by ayah, and say why it stopped.
+  void _onPlayer() {
+    if (!mounted) return;
+    final ayah = _player.surah == ctl.surah ? _player.ayah : null;
+    ctl.setListening(ayah);
+    if (ayah != null && _playedAyah != null && ayah != _playedAyah && !DateTime.now().isBefore(_pausedUntil)) {
+      _scrollToAyah(ayah, animate: true);
+    }
+    _playedAyah = ayah;
+    final error = _player.error;
+    if (error != null) {
+      _player.error = null;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+    }
+  }
+
   void _onMarkerTap(int ayah) {
     if (ctl.sessionActive) return;
     showModalBottomSheet<void>(
@@ -320,6 +343,27 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
+              ListTile(
+                key: const Key('listen-ayah'),
+                leading: const Icon(Icons.headphones_rounded),
+                title: const Text('Listen to this ayah'),
+                subtitle: Text(reciterById(AppScope.of(context).settings.reciterId).name),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  _listen(ayah);
+                },
+              ),
+              ListTile(
+                key: const Key('listen-from-here'),
+                leading: const Icon(Icons.playlist_play_rounded),
+                title: const Text('Listen from here'),
+                subtitle: const Text('Ayah by ayah to the end of the surah'),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  _listen(ayah, continuous: true);
+                },
+              ),
+              const Divider(height: 12),
               ListTile(
                 leading: const Icon(Icons.bookmark_added_outlined),
                 title: const Text('Memorize this ayah'),
@@ -356,6 +400,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureCover());
     final wc = context.wc;
     final scope = AppScope.of(context);
     final surah = ctl.quran.surah(ctl.surah);
@@ -386,7 +431,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     padding: const EdgeInsets.only(bottom: 6),
                     child: TrackerChip(controller: ctl, onResume: _restartFromHere),
                   ),
-                  if (widget.demo case final demo?) _DemoNote(demo: demo),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
@@ -412,7 +456,39 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 ],
               ),
             ),
-            Positioned(left: 0, right: 0, bottom: 0, child: _bottomBar(context)),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: NotificationListener<SizeChangedLayoutNotification>(
+                onNotification: (_) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) => _measureCover());
+                  return true;
+                },
+                child: SizeChangedLayoutNotifier(
+                  child: Column(
+                    key: _overlayKey,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ListenableBuilder(
+                        listenable: Listenable.merge([_player, ctl.phase]),
+                        builder: (context, _) => AnimatedSize(
+                          duration: context.motion(const Duration(milliseconds: 220)),
+                          curve: Curves.easeOutCubic,
+                          child: _player.active && !ctl.sessionActive
+                              ? Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                                  child: _ListenBar(player: _player, surah: ctl.quran.surah(_player.surah!)),
+                                )
+                              : const SizedBox(width: double.infinity),
+                        ),
+                      ),
+                      _bottomBar(context),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -538,13 +614,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
             },
           ),
         ),
-        // Room below the last ayah, so that it too can scroll up to the reading line (36% down, where _reveal puts the
-        // current word) instead of staying under the recite button.
-        SliverLayoutBuilder(
-          builder: (context, constraints) => SliverToBoxAdapter(
-            child: SizedBox(height: max(210.0, constraints.viewportMainAxisExtent * 0.6)),
-          ),
-        ),
+        // Room below the last ayah as tall as the controls over it, less their clear top edge, so the last ayah can rise
+        // just clear of the recite button and its glow, and no higher.
+        SliverToBoxAdapter(child: SizedBox(height: _cover - _barClearTop + 4)),
       ],
     );
   }
@@ -565,7 +637,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 34, 20, 4),
+            padding: const EdgeInsets.fromLTRB(20, _barClearTop, 20, 4),
             child: Stack(
               alignment: Alignment.bottomCenter,
               children: [
@@ -701,24 +773,81 @@ class _SurahBanner extends StatelessWidget {
   }
 }
 
-/// What the demo plays, above the page.
-class _DemoNote extends StatelessWidget {
-  const _DemoNote({required this.demo});
+/// What is playing aloud, with repeat, pause and stop.
+class _ListenBar extends StatelessWidget {
+  const _ListenBar({required this.player, required this.surah});
 
-  final DemoRecitation demo;
+  final AyahPlayer player;
+  final Surah surah;
 
   @override
   Widget build(BuildContext context) {
     final wc = context.wc;
     final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-      child: Text.rich(
-        TextSpan(children: [
-          TextSpan(text: 'Sample recitation · ${demo.reciter}\n', style: text.labelMedium?.copyWith(color: wc.gold)),
-          TextSpan(text: '${demo.note}. Watch Waiya follow and catch it.', style: text.bodySmall?.copyWith(color: wc.inkMuted)),
-        ]),
-        textAlign: TextAlign.center,
+    final r = player.reciter;
+    return Material(
+      key: const Key('listen-bar'),
+      color: wc.paper,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: wc.frame.withValues(alpha: 0.8)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+        child: Row(
+          children: [
+            SizedBox.square(
+              dimension: 22,
+              child: player.loading
+                  ? CircularProgressIndicator(strokeWidth: 2.2, color: wc.teal)
+                  : Icon(Icons.headphones_rounded, color: wc.teal, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    player.basmala
+                        ? '${surah.transliteration} · Bismillah'
+                        : '${surah.transliteration} · Ayah ${player.ayah}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: wc.ink),
+                  ),
+                  Text(
+                    r.style == null ? r.name : '${r.name} · ${r.style}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodySmall?.copyWith(color: wc.ink.withValues(alpha: 0.6)),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              key: const Key('listen-repeat'),
+              tooltip: player.repeat ? 'Repeating this ayah' : 'Repeat this ayah',
+              onPressed: player.toggleRepeat,
+              color: player.repeat ? wc.gold : wc.ink.withValues(alpha: 0.6),
+              icon: Icon(player.repeat ? Icons.repeat_one_rounded : Icons.repeat_rounded),
+            ),
+            IconButton(
+              key: const Key('listen-pause'),
+              tooltip: player.paused ? 'Play' : 'Pause',
+              onPressed: player.loading ? null : player.togglePause,
+              color: wc.ink,
+              icon: Icon(player.paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
+            ),
+            IconButton(
+              key: const Key('listen-stop'),
+              tooltip: 'Stop listening',
+              onPressed: player.stop,
+              color: wc.ink.withValues(alpha: 0.6),
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ],
+        ),
       ),
     );
   }

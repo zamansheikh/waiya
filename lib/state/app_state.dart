@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:waiya/engine/ayah_audio.dart';
 import 'package:waiya/data/quran.dart';
 import 'package:waiya/engine/recitation.dart';
 
@@ -19,6 +20,7 @@ class AppSettings extends ChangeNotifier {
     textSize = _prefs?.getDouble('textSize') ?? defaultTextSize;
     hifzDefault = _prefs?.getBool('hifzDefault') ?? false;
     modelTier = ModelTier.values.byName(_prefs?.getString('tier') ?? 'lite');
+    reciterId = reciterById(_prefs?.getString('reciter') ?? defaultReciterId).id;
     final s = _prefs?.getInt('lastSurah');
     final a = _prefs?.getInt('lastAyah');
     if (s != null && a != null) last.value = LastPosition(s, a);
@@ -34,6 +36,9 @@ class AppSettings extends ChangeNotifier {
   late double textSize;
   late bool hifzDefault;
   late ModelTier modelTier;
+
+  /// Whose recitation plays when you listen to an ayah ([reciters]).
+  late String reciterId;
 
   /// Where the reader left off; its own notifier, so reading doesn't rebuild the app on every ayah.
   final ValueNotifier<LastPosition?> last = ValueNotifier(null);
@@ -52,6 +57,7 @@ class AppSettings extends ChangeNotifier {
     textSize = defaultTextSize;
     hifzDefault = false;
     modelTier = ModelTier.lite;
+    reciterId = defaultReciterId;
   }
 
   void setThemeMode(ThemeMode m) {
@@ -78,6 +84,12 @@ class AppSettings extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setReciter(String id) {
+    reciterId = reciterById(id).id;
+    _prefs?.setString('reciter', reciterId);
+    notifyListeners();
+  }
+
   /// Remembers the place.
   void remember(int surah, int ayah) {
     if (last.value?.surah == surah && last.value?.ayah == ayah) return;
@@ -94,11 +106,21 @@ extension WordRefPlace on WordRef {
 
 /// What every screen needs: the engine, the text and the settings.
 class AppScope extends InheritedWidget {
-  const AppScope({super.key, required this.engine, required this.quran, required this.settings, required super.child});
+  const AppScope({
+    super.key,
+    required this.engine,
+    required this.quran,
+    required this.settings,
+    this.ayahPlayer,
+    required super.child,
+  });
 
   final RecitationEngine engine;
   final QuranData quran;
   final AppSettings settings;
+
+  /// Makes the player for listening to ayahs; null for the real one (EveryAyah and just_audio). Tests pass a fake.
+  final AyahPlayer Function()? ayahPlayer;
 
   static AppScope of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!;
 

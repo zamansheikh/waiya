@@ -10,7 +10,7 @@ Suggested answers for the forms Play Console asks for besides the listing. Check
 | Is all user data encrypted in transit? | Not applicable, none is collected (the downloads use HTTPS) |
 | Do you provide a way to request data deletion? | Not applicable, none is collected |
 
-Why No: the microphone audio is processed on the device as it is heard, and is never stored or sent (Play does not count on-device processing as collection). The app's only network use is downloading the model and reference from tilawa.dev and the sample recitation from everyayah.com; no user data goes with those requests. There is no analytics or crash reporting SDK. The places in the code: `lib/engine/rust_engine.dart` (microphone and sample recitation) and `rust/src/api/models.rs` (model download); no other address appears in the code.
+Why No: the microphone audio is processed on the device as it is heard, and is never stored or sent (Play does not count on-device processing as collection). The app's only network use is downloading files: the model and reference from tilawa.dev, and, when the user listens to an ayah, that ayah's recitation from everyayah.com. No user data goes with those requests. There is no analytics or crash reporting SDK. The places in the code: `lib/engine/rust_engine.dart` (microphone), `rust/src/api/models.rs` (model download) and `lib/engine/ayah_audio.dart` (recitations); no other address appears in the code.
 
 ## Content rating questionnaire
 
@@ -32,7 +32,7 @@ Does your app use an advertising ID: No. The merged manifest of the 1.0.0 releas
 
 ## App access
 
-All functionality is available without special access. No login. Note for reviewers, if asked: the first launch downloads the listening model (about 33 MB with the reference), which needs an internet connection; "See Waiya catch a mistake" on the home screen shows the main feature without speaking.
+All functionality is available without special access. No login. Note for reviewers, if asked: the first launch downloads the listening model (about 33 MB with the reference), which needs an internet connection. The main feature needs someone reciting the Quran aloud: tap Recite and recite any surah, for example Al-Fatiha.
 
 ## Permissions
 

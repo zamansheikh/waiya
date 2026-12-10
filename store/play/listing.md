@@ -32,15 +32,17 @@ HIFZ MODE
 
 Turn on hifz mode and the words of your range are hidden. They appear only as you recite them, so you test your memory instead of reading. An ayah you skipped shows up in red where it belongs.
 
-SEE IT FIRST
+LISTEN BEFORE YOU RECITE
 
-"See Waiya catch a mistake" plays a sample recitation of Al-Fatiha with one ayah left out, while Waiya follows it on screen and marks the skip. No microphone needed.
+• Tap an ayah's number to hear it, or listen from there to the end of the surah.
+• Repeat one ayah as many times as you need to learn it.
+• Choose from 14 reciters, including Mishary Alafasy, Al-Husary (also in his slow teaching style), Al-Minshawi and Abdul Basit.
 
 PRIVATE AND OFFLINE
 
 • Waiya listens on your phone. Your voice is never recorded, stored or sent anywhere.
 • No account, no ads, no tracking.
-• After a one-time download of the listening model (25 MB, or 68 MB for the more careful Full model), Waiya works without an internet connection. (The sample recitation downloads once, the first time you open it.)
+• After a one-time download of the listening model (25 MB, or 68 MB for the more careful Full model), Waiya follows your recitation without an internet connection. Listening to an ayah downloads it the first time; after that it plays offline too.
 
 COMFORTABLE TO READ
 
@@ -54,13 +56,13 @@ Waiya is a revision helper, not a replacement for a teacher. It can miss a mista
 
 CREDITS
 
-Waiya follows your recitation with a port of the open-source Tilawa engine (MIT). The listening model is Tilawa's v3 model (CC BY 4.0). The Quran text is from the Tanzil Project. The sample recitation is by Mishary Rashid Alafasy, from EveryAyah. The full credits are in the app.
+Waiya follows your recitation with a port of the open-source Tilawa engine (MIT). The listening model is Tilawa's v3 model (CC BY 4.0). The Quran text is from the Tanzil Project. The recitations you can listen to are from EveryAyah.com. The full credits are in the app.
 ```
 
 ## Release notes for 1.0.0 (500 characters at most)
 
 ```
-First release. Recite the Quran aloud and Waiya follows each word, marks skipped ayahs and words left out, and hides the page in hifz mode until you recite it. Works offline after a one-time download.
+First release. Recite the Quran aloud and Waiya follows each word, marks skipped ayahs and words left out, and hides the page in hifz mode until you recite it. Listen to any ayah, or repeat it, in the voice of 14 reciters. Works offline after a one-time download.
 ```
 
 ## Store settings

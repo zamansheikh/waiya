@@ -7,11 +7,9 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:waiya/engine/recitation.dart';
-import 'package:waiya/src/rust/api/audio.dart' as rust_audio;
 import 'package:waiya/src/rust/api/engine.dart' as rust_engine;
 import 'package:waiya/src/rust/api/models.dart' as rust_models;
 import 'package:waiya/src/rust/api/recite.dart' as rust;
@@ -56,25 +54,29 @@ class RustRecitationEngine implements RecitationEngine {
       final total = status.missingBytes.toInt();
       if (total > 0) out.add(PrepareProgress(stage: 'reference', doneBytes: total, totalBytes: total));
       await _load();
-    }().then((_) => out.close(), onError: (Object e, StackTrace s) {
-      out.addError(e, s);
-      out.close();
-    });
+    }().then(
+      (_) => out.close(),
+      onError: (Object e, StackTrace s) {
+        out.addError(e, s);
+        out.close();
+      },
+    );
     return out.stream;
   }
 
   /// Loads the model and reference once (they stay loaded for every session).
-  Future<void> _load() => _loading ??= () async {
-    final dir = await _dir;
-    final status = rust_models.prepareStatus(appDir: dir, tierName: tier);
-    if (!status.ready) throw StateError('The engine is not downloaded yet: call prepare() first');
-    // Android carries ONNX Runtime inside the app (the onnxruntime-android AAR), found by name; iOS links it in.
-    rust_engine.initRuntime(runtimeLibrary: Platform.isAndroid ? 'libonnxruntime.so' : '');
-    await rust.loadEngine(modelDir: status.modelDir, referencePath: status.referencePath, threads: threads);
-  }().catchError((Object e) {
-    _loading = null;
-    throw e;
-  });
+  Future<void> _load() => _loading ??=
+      () async {
+        final dir = await _dir;
+        final status = rust_models.prepareStatus(appDir: dir, tierName: tier);
+        if (!status.ready) throw StateError('The engine is not downloaded yet: call prepare() first');
+        // Android carries ONNX Runtime inside the app (the onnxruntime-android AAR), found by name; iOS links it in.
+        rust_engine.initRuntime(runtimeLibrary: Platform.isAndroid ? 'libonnxruntime.so' : '');
+        await rust.loadEngine(modelDir: status.modelDir, referencePath: status.referencePath, threads: threads);
+      }().catchError((Object e) {
+        _loading = null;
+        throw e;
+      });
 
   @override
   Future<void> warmUp() async {
@@ -83,19 +85,6 @@ class RustRecitationEngine implements RecitationEngine {
     } catch (_) {
       // start() loads again and reports the error where the reciter sees it.
     }
-  }
-
-  @override
-  Future<DemoSession> startDemo(DemoRecitation demo) async {
-    await _load();
-    final (wav, audio) = await _demoAudio(demo);
-    final p = demo.passage;
-    final recitation = await rust.startRecitation(
-      passage: rust.PassageDto(surah: p.surah, fromAyah: p.fromAyah, toAyah: p.toAyah),
-    );
-    final session = _DemoSession(recitation, audio, wav);
-    await session._begin();
-    return session;
   }
 
   @override
@@ -115,146 +104,6 @@ class RustRecitationEngine implements RecitationEngine {
     await session._begin();
     return session;
   }
-}
-
-extension on RustRecitationEngine {
-  /// The demo's audio as one WAV in the cache (downloaded and joined once) and its mono PCM for the engine.
-  Future<(String, rust_audio.DecodedAudio)> _demoAudio(DemoRecitation demo) async {
-    final cache = Directory('${(await getApplicationCacheDirectory()).path}/demo/${demo.everyAyahFolder}');
-    await cache.create(recursive: true);
-    final s = demo.passage.surah.toString().padLeft(3, '0');
-    final parts = <Uint8List>[];
-    var rate = 0;
-    for (final ayah in demo.ayahs) {
-      final name = '$s${ayah.toString().padLeft(3, '0')}.mp3';
-      final file = File('${cache.path}/$name');
-      if (!await file.exists()) {
-        final client = HttpClient();
-        try {
-          final response = await (await client.getUrl(Uri.parse('https://everyayah.com/data/${demo.everyAyahFolder}/$name'))).close();
-          if (response.statusCode != 200) throw HttpException('everyayah.com: HTTP ${response.statusCode} for $name');
-          final part = File('${file.path}.part');
-          await response.pipe(part.openWrite());
-          await part.rename(file.path);
-        } finally {
-          client.close();
-        }
-      }
-      final decoded = await rust_audio.decodeAudioFile(path: file.path);
-      if (rate != 0 && decoded.sampleRate != rate) throw StateError('The demo ayahs have different sample rates');
-      rate = decoded.sampleRate;
-      parts.add(decoded.pcm16);
-    }
-    final pcm = BytesBuilder(copy: false);
-    parts.forEach(pcm.add);
-    final audio = rust_audio.DecodedAudio(pcm16: pcm.takeBytes(), sampleRate: rate);
-    final wav = File('${cache.path}/demo-${demo.ayahs.join('-')}.wav');
-    if (!await wav.exists()) await wav.writeAsBytes(_wavOf(audio));
-    return (wav.path, audio);
-  }
-}
-
-/// A 16-bit mono WAV of [audio].
-Uint8List _wavOf(rust_audio.DecodedAudio audio) {
-  final n = audio.pcm16.length;
-  final h = ByteData(44);
-  void tag(int o, String t) => t.codeUnits.asMap().forEach((i, c) => h.setUint8(o + i, c));
-  tag(0, 'RIFF');
-  h.setUint32(4, 36 + n, Endian.little);
-  tag(8, 'WAVE');
-  tag(12, 'fmt ');
-  h.setUint32(16, 16, Endian.little);
-  h.setUint16(20, 1, Endian.little);
-  h.setUint16(22, 1, Endian.little);
-  h.setUint32(24, audio.sampleRate, Endian.little);
-  h.setUint32(28, audio.sampleRate * 2, Endian.little);
-  h.setUint16(32, 2, Endian.little);
-  h.setUint16(34, 16, Endian.little);
-  tag(36, 'data');
-  h.setUint32(40, n, Endian.little);
-  return (BytesBuilder(copy: false)..add(h.buffer.asUint8List())..add(audio.pcm16)).takeBytes();
-}
-
-/// The demo: the recording plays aloud while the engine gets exactly what has been played so far, so the page follows
-/// what you hear.
-class _DemoSession implements DemoSession {
-  _DemoSession(this._recitation, this._audio, this._wavPath);
-
-  final rust.Recitation _recitation;
-  final rust_audio.DecodedAudio _audio;
-  final String _wavPath;
-  final _player = AudioPlayer();
-  final _events = StreamController<RecitationEvent>.broadcast();
-  final _finished = Completer<void>();
-  final _engineDone = Completer<void>();
-  final _stopwatch = Stopwatch();
-  StreamSubscription<rust.EngineEventDto>? _engine;
-  StreamSubscription<PlayerState>? _state;
-  Timer? _feed;
-  int _pushed = 0;
-  WordRef? _lastWord;
-  Future<SessionSummary>? _stopping;
-
-  @override
-  Stream<RecitationEvent> get events => _events.stream;
-
-  @override
-  Future<void> get finished => _finished.future;
-
-  Future<void> _begin() async {
-    _engine = _recitation.events().listen(
-      (e) {
-        final event = _map(e);
-        if (event is PositionUpdate && event.word != null) _lastWord = event.word;
-        if (event != null && !_events.isClosed) _events.add(event);
-      },
-      onDone: () => _engineDone.isCompleted ? null : _engineDone.complete(),
-    );
-    await _player.setFilePath(_wavPath);
-    _state = _player.playerStateStream.listen((s) {
-      if (s.processingState == ProcessingState.completed) {
-        _push(_audio.pcm16.length);
-        if (!_finished.isCompleted) _finished.complete();
-      }
-    });
-    _feed = Timer.periodic(const Duration(milliseconds: 100), (_) {
-      final bytes = (_player.position.inMicroseconds * _audio.sampleRate ~/ 1000000) * 2;
-      _push(bytes);
-    });
-    _stopwatch.start();
-    unawaited(_player.play());
-  }
-
-  /// Sends the engine the audio up to byte [until] that it hasn't had yet.
-  void _push(int until) {
-    final end = until.clamp(0, _audio.pcm16.length) & ~1;
-    if (end <= _pushed || _stopping != null) return;
-    final chunk = Uint8List.sublistView(_audio.pcm16, _pushed, end);
-    _pushed = end;
-    _recitation.pushPcm16(bytes: chunk, sampleRate: _audio.sampleRate);
-    if (!_events.isClosed) {
-      _events.add(LevelUpdate(timeMs: _pushed * 500 ~/ _audio.sampleRate, db: _RustSession._levelDb(chunk)));
-    }
-  }
-
-  @override
-  Future<SessionSummary> stop() => _stopping ??= () async {
-    _feed?.cancel();
-    await _state?.cancel();
-    await _player.stop();
-    await _player.dispose();
-    _stopwatch.stop();
-    if (!_finished.isCompleted) _finished.complete();
-    final mistakes = await _recitation.finish();
-    await _engineDone.future.timeout(const Duration(seconds: 2), onTimeout: () {});
-    await _engine?.cancel();
-    await _events.close();
-    return SessionSummary(
-      mistakes: mistakes.map(_map).whereType<MistakeUpdate>().toList(),
-      duration: _stopwatch.elapsed,
-      lastWord: _lastWord,
-    );
-  }();
 }
 
 class _RustSession implements RecitationSession {

@@ -103,9 +103,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WordDto dco_decode_box_autoadd_word_dto(dynamic raw);
 
   @protected
-  DecodedAudio dco_decode_decoded_audio(dynamic raw);
-
-  @protected
   DownloadProgress dco_decode_download_progress(dynamic raw);
 
   @protected
@@ -243,9 +240,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WordDto sse_decode_box_autoadd_word_dto(SseDeserializer deserializer);
-
-  @protected
-  DecodedAudio sse_decode_decoded_audio(SseDeserializer deserializer);
 
   @protected
   DownloadProgress sse_decode_download_progress(SseDeserializer deserializer);
@@ -409,9 +403,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_word_dto(WordDto self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_decoded_audio(DecodedAudio self, SseSerializer serializer);
 
   @protected
   void sse_encode_download_progress(

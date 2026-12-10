@@ -24,9 +24,6 @@ class _ScriptedEngine implements RecitationEngine {
 
   @override
   Future<RecitationSession> start({Passage? passage}) async => _Session(events.stream);
-
-  @override
-  Future<DemoSession> startDemo(DemoRecitation demo) => throw UnimplementedError();
 }
 
 class _Session implements RecitationSession {
@@ -96,6 +93,19 @@ void main() {
     expect(r, isNotNull, reason: 'the page did not follow the reciter to 2:102');
     final button = tester.getRect(find.bySemanticsLabel('Stop reciting'));
     expect(r!.bottom, lessThan(button.top));
+  });
+
+  testWidgets('at the end of a long surah the last line sits just above the controls, not far up the page', (tester) async {
+    final engine = await openReciting(tester, 2);
+    final last = WordRef(2, 286, quran.ayahWords(2, 286).length);
+    await reciterAt(tester, engine, const WordRef(2, 286, 1));
+    await reciterAt(tester, engine, last);
+    final r = rectOf(tester, last);
+    expect(r, isNotNull);
+    final button = tester.getRect(find.bySemanticsLabel('Stop reciting'));
+    final gap = (button.top - 40) - r!.bottom;
+    expect(gap, greaterThan(0), reason: 'under the glow');
+    expect(gap, lessThan(100), reason: 'an empty stretch of $gap above the controls');
   });
 
   for (final surah in [1, 97, 103, 108, 112, 114]) {

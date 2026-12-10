@@ -18,6 +18,7 @@ class WordVisual {
     this.mark = MarkKind.none,
     this.pending = false,
     this.hidden = false,
+    this.listening = false,
   });
 
   /// Heard in this session.
@@ -33,6 +34,9 @@ class WordVisual {
   /// Hifz mode: the word is hidden until it is recited.
   final bool hidden;
 
+  /// In the ayah being played aloud.
+  final bool listening;
+
   @override
   bool operator ==(Object other) =>
       other is WordVisual &&
@@ -40,14 +44,16 @@ class WordVisual {
       other.current == current &&
       other.mark == mark &&
       other.pending == pending &&
-      other.hidden == hidden;
+      other.hidden == hidden &&
+      other.listening == listening;
 
   @override
-  int get hashCode => Object.hash(recited, current, mark, pending, hidden);
+  int get hashCode => Object.hash(recited, current, mark, pending, hidden, listening);
 
   @override
   String toString() =>
-      'WordVisual(recited: $recited, current: $current, mark: $mark, pending: $pending, hidden: $hidden)';
+      'WordVisual(recited: $recited, current: $current, mark: $mark, pending: $pending, hidden: $hidden, '
+      'listening: $listening)';
 }
 
 /// A run of ayahs laid out as one paragraph of words.
@@ -202,7 +208,26 @@ class ReaderController extends ChangeNotifier {
       mark: mark,
       pending: sessionActive && !recited && (p == null || inPassage),
       hidden: _hifz && inPassage && !recited && mark == MarkKind.none,
+      listening: _listening != null && idx >= _layout.index(_listening!, 1) && idx <= _layout.ayahEndIndex(_listening!),
     );
+  }
+
+  int? _listening;
+
+  /// The ayah of this surah being played aloud, or null.
+  int? get listeningAyah => _listening;
+
+  /// Marks [ayah]'s words as the one being played aloud (null: none).
+  void setListening(int? ayah) {
+    if (ayah == _listening) return;
+    final old = _listening;
+    _listening = ayah;
+    for (final a in [old, ayah]) {
+      if (a == null || a < 1 || a > _layout.ayahCount) continue;
+      for (var i = _layout.index(a, 1); i <= _layout.ayahEndIndex(a); i++) {
+        _refresh(i);
+      }
+    }
   }
 
   int get _passageStart => _passage == null ? 0 : _layout.index(_passage!.fromAyah, 1);
@@ -269,13 +294,8 @@ class ReaderController extends ChangeNotifier {
 
   // --- the session ---
 
-  /// Completes when a demo's recording has played to the end (null outside a demo).
-  Future<void>? demoFinished;
-
-  /// Starts a session: the microphone, or with [demo] a recorded recitation played through the engine.
-  Future<void> start({WordRef? focus, DemoRecitation? demo}) async {
+  Future<void> start({WordRef? focus}) async {
     if (phase.value != ReaderPhase.idle) return;
-    if (demo != null) _passage = demo.passage;
     _clearProgress();
     tracker.value = TrackerState.acquiring;
     elapsed.value = Duration.zero;
@@ -286,14 +306,7 @@ class ReaderController extends ChangeNotifier {
       if (engine case final StartHintable h) {
         h.startHint = _passage == null ? (focus ?? WordRef(surah, 1, 1)) : null;
       }
-      if (demo != null) {
-        final session = await engine.startDemo(demo);
-        demoFinished = session.finished;
-        _session = session;
-      } else {
-        demoFinished = null;
-        _session = await engine.start(passage: _passage);
-      }
+      _session = await engine.start(passage: _passage);
     } catch (_) {
       phase.value = ReaderPhase.idle;
       tracker.value = null;

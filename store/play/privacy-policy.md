@@ -13,14 +13,14 @@ Waiya uses the microphone only while you are reciting, after you tap Recite, and
 Waiya connects to the internet only to download files, never to send your information:
 
 - **The listening model and Quran reference**, from tilawa.dev, the first time you open the app (and again only if you switch between the Lite and Full models). tilawa.dev is run by the Tilawa project, whose open-source engine Waiya uses.
-- **The sample recitation**, from everyayah.com, the first time you open "See Waiya catch a mistake".
+- **Recitations of ayahs**, from everyayah.com, when you choose to listen to an ayah: each ayah is downloaded the first time you play it, in the voice of the reciter chosen in Settings.
 
 Like any download, these requests show those servers your device's internet address and the type of request. Waiya sends nothing else to them: no identifiers, no audio, no account. Their own privacy practices apply to their servers.
 
 ## What is stored on your phone
 
-- The downloaded model, reference and sample recitation.
-- Your settings (theme, text size, hifz mode, model) and the place you last recited, so you can continue.
+- The downloaded model and reference, and the recitations you have listened to (kept so they play again without a download; your phone may clear them when it needs space).
+- Your settings (theme, text size, hifz mode, model, reciter) and the place you last recited, so you can continue.
 
 These stay on your phone. Uninstalling Waiya, or clearing its storage, deletes them.
 

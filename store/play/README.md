@@ -26,10 +26,10 @@ Built with `flutter build appbundle --release` on 10 December 2026 and signed wi
 | Target API level | 36. Minimum 24 (Android 7.0) |
 | ABIs | arm64-v8a, armeabi-v7a, x86_64. ONNX Runtime's 32-bit x86 library is left out on purpose (`android/app/build.gradle.kts`) |
 | 16 KB page size | Every native library's LOAD segments are aligned to 16 KB or more (`llvm-readelf -l`) |
-| Size | Bundle 150 MB with all three ABIs; Play serves one ABI, about 60 MB on a 64-bit ARM phone (the arm64 APK is 59.7 MB). ONNX Runtime is about half of it |
+| Size | Bundle 150 MB with all three ABIs; Play serves one ABI, about 60 MB on a 64-bit ARM phone (the arm64 APK is 59.2 MB). ONNX Runtime is about half of it |
 | Permissions | `RECORD_AUDIO`, `INTERNET`, `ACCESS_NETWORK_STATE` |
 | Advertising ID permission | Not in the manifest |
-| Listing text | Name 30 of 30 characters, short description 76 of 80, full description 2,094 of 4,000, release notes 200 of 500 |
+| Listing text | Name 30 of 30 characters, short description 76 of 80, full description 2,229 of 4,000, release notes 263 of 500 |
 | Graphics | Icon 512 x 512, feature graphic 1024 x 500, screenshots 1242 x 2208, none with transparency |
 
 ## Before you open Play Console
@@ -37,14 +37,14 @@ Built with `flutter build appbundle --release` on 10 December 2026 and signed wi
 Things only you can do or decide.
 
 1. **Back up the upload key.** `waiya-upload.jks` and `keystore.properties` are in `~/Documents/_Secrets/android-signing/waiya/` (Project Vault keeps `android/key.properties` paired with the second). Put a copy somewhere off this machine too. With Play App Signing this is only the upload key: Google keeps the key users' phones see, and Play support can register a new upload key if this one is lost.
-2. **Decide about the sample recitation.** The demo downloads Mishary Alafasy's recitation of Al-Fatiha from everyayah.com when opened, and credits both. EveryAyah publishes no terms of use; its recordings are widely used by Quran apps, and the app never redistributes them (each phone downloads them from EveryAyah), but nobody has given written permission. Keep it as it is, write to EveryAyah first, or ship without the demo (the "See Waiya catch a mistake" card in `lib/ui/home_page.dart`).
-3. **Decide the package name for good.** It is `com.silifton.waiya`. Play never lets a published package name change.
+2. **Decide the package name for good.** It is `com.silifton.waiya`. Play never lets a published package name change.
 
 ## Settled already
 
 - **The upload key** was made on 10 December 2026 with `tools/make-upload-key.sh`: `CN=Silifton, O=Silifton, C=BD`, alias `upload`, valid until 2054, certificate SHA-256 `CE:91:08:6A:F9:E5:51:2A:C5:D8:39:A4:9A:64:11:DA:0D:1B:CB:B9:84:1C:3E:B2:0C:48:84:09:B5:AA:D6:0F`.
 - **The signed bundle**: `~/Desktop/waiya-playstore/waiya-1.0.0.aab` (version 1.0.0, code 1), built from commit `2a09e89` (later commits change only the store kit, site and tools), signed with that key (`keytool -printcert -jarfile` shows `CN=Silifton`). A new upload needs a higher version code: raise `version:` in `pubspec.yaml`.
 - **The contact email** is hello@silifton.com: on the listing, in the privacy policy and on the site.
+- **The recitations for listening** come from EveryAyah.com, which the app's owner reports permits this use (10 December 2026); keep that permission on record. Each ayah is downloaded when first played and cached; none is in the app or the repository. Credited on the Credits page and in `NOTICE.md`. (The earlier built-in sample recitation, which played a recording through the engine, was removed from the app on the same day; it is in the history at `b8e5c2b`.)
 - **The model's licence.** The app downloads Tilawa's v3 listening model, released under CC BY 4.0 (upstream `docs/model-card.md`), which allows use in any app with attribution. The attribution, with the model's training sources, is on the app's Credits page and in `NOTICE.md`.
 - **The engine's licence.** `@tilawa/core` is MIT; the Rust port keeps its copyright notice (`NOTICE.md`, Credits page).
 - **Where the policy lives.** The repository is public (10 December 2026) and GitHub Pages serves `docs/` from `main`: the site at https://zamansheikh.github.io/waiya/ and the policy at https://zamansheikh.github.io/waiya/privacy/. `docs/.nojekyll` makes Pages serve the files as they are.
@@ -58,7 +58,7 @@ Things only you can do or decide.
 4. **Privacy policy.** `https://zamansheikh.github.io/waiya/privacy/`
 5. **App content.** From `console-answers.md`: app access, ads, content rating, target audience, data safety, advertising ID, and No to the government, financial, health and news declarations.
 6. **Upload the bundle** to a closed testing track first, as with gyotaku, with the release notes from `listing.md`. Accept Play App Signing: Play then keeps the signing key and yours is the upload key. Builds signed by Play will not install over ones built here, and the other way round.
-7. **Before production**, try the Play-installed build on a phone: first launch downloads the model, the sample recitation plays and its skipped ayah is marked, and a real recitation is followed.
+7. **Before production**, try the Play-installed build on a phone: first launch downloads the model, a recitation is followed and a skipped ayah is marked, and listening to an ayah plays it (and, from ayah 1 of a surah, the Bismillah first).
 
 ## Not checked yet
 

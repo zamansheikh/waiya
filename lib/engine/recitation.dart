@@ -168,46 +168,6 @@ abstract class RecitationSession {
   Future<SessionSummary> stop();
 }
 
-/// A recorded recitation played through the engine instead of the microphone: the in-app demo of how Waiya follows
-/// and catches a mistake. The audio is downloaded from everyayah.com when the demo is opened (not shipped in the app).
-class DemoRecitation {
-  const DemoRecitation({
-    required this.passage,
-    required this.ayahs,
-    required this.reciter,
-    required this.everyAyahFolder,
-    required this.note,
-  });
-
-  /// The memorization session the demo runs.
-  final Passage passage;
-
-  /// The ayahs of [passage]'s surah actually played, in order (leaving one out is the demo's mistake).
-  final List<int> ayahs;
-
-  final String reciter;
-
-  /// The reciter's folder on everyayah.com (`https://everyayah.com/data/<folder>/SSSAAA.mp3`).
-  final String everyAyahFolder;
-
-  /// What the demo leaves out, to show on screen.
-  final String note;
-
-  /// Al-Fatiha by Mishary Rashid Alafasy, with ayah 4 left out.
-  static const fatihaSkip = DemoRecitation(
-    passage: Passage(1, 1, 7),
-    ayahs: [1, 2, 3, 5, 6, 7],
-    reciter: 'Mishary Rashid Alafasy',
-    everyAyahFolder: 'Alafasy_128kbps',
-    note: 'Ayah 4 is left out on purpose',
-  );
-}
-
-/// A demo's session: like a recitation, but it plays the audio itself and [finished] completes when the audio ends.
-abstract class DemoSession implements RecitationSession {
-  Future<void> get finished;
-}
-
 abstract class RecitationEngine {
   /// Whether the model and reference are on the phone.
   Future<bool> get isReady;
@@ -222,9 +182,6 @@ abstract class RecitationEngine {
   /// Starts listening. With a [passage], a memorization session for it; without, free recitation anywhere in the
   /// Quran. Throws [MicrophoneDenied] if the reciter refused the microphone.
   Future<RecitationSession> start({Passage? passage});
-
-  /// Plays [demo]'s recitation through the engine (downloading it first if needed) as a memorization session.
-  Future<DemoSession> startDemo(DemoRecitation demo);
 }
 
 class MicrophoneDenied implements Exception {

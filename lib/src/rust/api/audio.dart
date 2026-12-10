@@ -9,10 +9,6 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `pcm16le_to_f32`
 
-/// Decodes an audio file (MP3) to mono PCM, for playing a recorded recitation through the engine (the in-app demo).
-Future<DecodedAudio> decodeAudioFile({required String path}) =>
-    RustLib.instance.api.crateApiAudioDecodeAudioFile(path: path);
-
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MicProbe>>
 abstract class MicProbe implements RustOpaqueInterface {
   factory MicProbe({required int sampleRate}) =>
@@ -22,25 +18,6 @@ abstract class MicProbe implements RustOpaqueInterface {
   MicStats pushPcm16({required List<int> bytes});
 
   MicStats stats();
-}
-
-/// An audio file decoded to mono 16-bit little-endian PCM (the format `Recitation::push_pcm16` takes).
-class DecodedAudio {
-  final Uint8List pcm16;
-  final int sampleRate;
-
-  const DecodedAudio({required this.pcm16, required this.sampleRate});
-
-  @override
-  int get hashCode => pcm16.hashCode ^ sampleRate.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is DecodedAudio &&
-          runtimeType == other.runtimeType &&
-          pcm16 == other.pcm16 &&
-          sampleRate == other.sampleRate;
 }
 
 /// What a probe has received so far.

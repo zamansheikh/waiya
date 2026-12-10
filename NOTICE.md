@@ -50,8 +50,9 @@ attribution. Their training data is listed in upstream's `NOTICE.md` and in each
 (`trainingSources`); the reference is phonemized from the Tanzil text. The app shows these credits on its Credits page
 (`lib/ui/about_pages.dart`).
 
-## Sample recitation
+## Recitations for listening
 
-The home screen's sample recitation plays Mishary Rashid Alafasy's recitation of Al-Fatiha, downloaded from
-everyayah.com when the user opens it, and credited on the Credits page. It is not in the repository or the app
-package. EveryAyah publishes no terms of use; see `store/play/README.md` before publishing.
+When the user listens to an ayah, the app downloads that ayah's recording from EveryAyah
+(`https://everyayah.com/data/<reciter>/SSSAAA.mp3`, reciters listed in `lib/engine/ayah_audio.dart`), keeps it in the
+app's cache, and credits EveryAyah on the Credits page. No recording is in the repository or the app package. The
+app's owner reports (10 December 2026) that EveryAyah permits this use.

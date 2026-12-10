@@ -63,86 +63,9 @@ impl MicProbe {
     }
 }
 
-/// An audio file decoded to mono 16-bit little-endian PCM (the format `Recitation::push_pcm16` takes).
-pub struct DecodedAudio {
-    pub pcm16: Vec<u8>,
-    pub sample_rate: u32,
-}
-
-/// Decodes an audio file (MP3) to mono PCM, for playing a recorded recitation through the engine (the in-app demo).
-pub fn decode_audio_file(path: String) -> anyhow::Result<DecodedAudio> {
-    use anyhow::{anyhow, Context};
-    use symphonia::core::audio::SampleBuffer;
-    use symphonia::core::codecs::DecoderOptions;
-    use symphonia::core::errors::Error as AudioError;
-    use symphonia::core::formats::FormatOptions;
-    use symphonia::core::io::MediaSourceStream;
-    use symphonia::core::meta::MetadataOptions;
-    use symphonia::core::probe::Hint;
-
-    let file = std::fs::File::open(&path).with_context(|| format!("opening {path}"))?;
-    let mut hint = Hint::new();
-    if let Some(ext) = std::path::Path::new(&path).extension().and_then(|e| e.to_str()) {
-        hint.with_extension(ext);
-    }
-    let probed = symphonia::default::get_probe()
-        .format(&hint, MediaSourceStream::new(Box::new(file), Default::default()), &FormatOptions::default(), &MetadataOptions::default())
-        .with_context(|| format!("reading {path}"))?;
-    let mut format = probed.format;
-    let track = format.default_track().ok_or_else(|| anyhow!("{path} has no audio track"))?;
-    let track_id = track.id;
-    let mut decoder = symphonia::default::get_codecs().make(&track.codec_params, &DecoderOptions::default())?;
-    let mut sample_rate = track.codec_params.sample_rate.unwrap_or(0);
-    let mut pcm16 = Vec::new();
-    loop {
-        let packet = match format.next_packet() {
-            Ok(p) => p,
-            Err(AudioError::IoError(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => break,
-            Err(e) => return Err(e.into()),
-        };
-        if packet.track_id() != track_id {
-            continue;
-        }
-        let decoded = match decoder.decode(&packet) {
-            Ok(d) => d,
-            // A damaged frame: skip it, as players do.
-            Err(AudioError::DecodeError(_)) => continue,
-            Err(e) => return Err(e.into()),
-        };
-        let spec = *decoded.spec();
-        sample_rate = spec.rate;
-        let channels = spec.channels.count().max(1);
-        let mut buf = SampleBuffer::<f32>::new(decoded.capacity() as u64, spec);
-        buf.copy_interleaved_ref(decoded);
-        for frame in buf.samples().chunks(channels) {
-            let mono = frame.iter().sum::<f32>() / channels as f32;
-            pcm16.extend_from_slice(&((mono.clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes());
-        }
-    }
-    if sample_rate == 0 || pcm16.is_empty() {
-        return Err(anyhow!("{path} decoded to no audio"));
-    }
-    Ok(DecodedAudio { pcm16, sample_rate })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn decodes_an_everyayah_mp3_like_ffmpeg() {
-        // parity/fetch-clips.sh keeps the MP3s it joins; skip without them.
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../parity/clips/mp3/Alafasy_128kbps_001002.mp3");
-        if !std::path::Path::new(path).exists() {
-            eprintln!("skipped: {path} is absent");
-            return;
-        }
-        let d = decode_audio_file(path.to_owned()).unwrap();
-        assert_eq!(d.sample_rate, 44_100);
-        // ffprobe: 5.53 s; MP3 frames pad a little at either end.
-        let seconds = d.pcm16.len() as f64 / 2.0 / 44_100.0;
-        assert!((seconds - 5.53).abs() < 0.1, "{seconds} s");
-    }
 
     #[test]
     fn converts_pcm16_to_floats() {
