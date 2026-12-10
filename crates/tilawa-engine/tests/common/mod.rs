@@ -3,7 +3,7 @@
 #![allow(dead_code)]
 
 use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use serde_json::Value;
 use tilawa_engine::engine::evidence::PhonemeEvidence;
@@ -49,7 +49,12 @@ pub fn ref_path() -> PathBuf {
 
 /// The real `ref-v3` index, loaded once.
 pub fn index() -> Option<&'static ReferenceIndex> {
-    static INDEX: OnceLock<Option<ReferenceIndex>> = OnceLock::new();
+    index_arc().map(|a| &**a)
+}
+
+/// The same index, shared (the tracker owns an `Arc`).
+pub fn index_arc() -> Option<&'static Arc<ReferenceIndex>> {
+    static INDEX: OnceLock<Option<Arc<ReferenceIndex>>> = OnceLock::new();
     INDEX
         .get_or_init(|| {
             let path = ref_path();
@@ -58,7 +63,7 @@ pub fn index() -> Option<&'static ReferenceIndex> {
                 return None;
             };
             let asset: ReferenceAssetV3 = serde_json::from_str(&text).expect("ref-v3.json");
-            Some(load_reference_index(&asset).expect("index"))
+            Some(Arc::new(load_reference_index(&asset).expect("index")))
         })
         .as_ref()
 }

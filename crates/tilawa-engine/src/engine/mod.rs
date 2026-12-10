@@ -10,6 +10,7 @@ pub mod fuzzy;
 pub mod gap_decode;
 pub mod hypotheses;
 pub mod listener_channel;
+pub mod local;
 pub mod multihead;
 pub mod mushaf_marks;
 pub mod noisy_channel;
