@@ -865,6 +865,8 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "flutter_rust_bridge",
+ "serde",
+ "serde_json",
  "sha2",
  "tilawa-engine",
  "tilawa-ort",

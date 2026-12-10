@@ -52,7 +52,7 @@ class RustRecitationEngine implements RecitationEngine {
         }
       }
       final total = status.missingBytes.toInt();
-      out.add(PrepareProgress(stage: 'ready', doneBytes: total, totalBytes: total));
+      if (total > 0) out.add(PrepareProgress(stage: 'reference', doneBytes: total, totalBytes: total));
       await _load();
     }().then((_) => out.close(), onError: (Object e, StackTrace s) {
       out.addError(e, s);
@@ -104,17 +104,23 @@ class _RustSession implements RecitationSession {
   StreamSubscription<rust.EngineEventDto>? _engine;
   WordRef? _lastWord;
   int _samples = 0;
+  int _lastLevelMs = -1000;
+  final _engineDone = Completer<void>();
   Future<SessionSummary>? _stopping;
 
   @override
   Stream<RecitationEvent> get events => _events.stream;
 
   Future<void> _begin() async {
-    _engine = _recitation.events().listen((e) {
-      final event = _map(e);
-      if (event is PositionUpdate && event.word != null) _lastWord = event.word;
-      if (event != null && !_events.isClosed) _events.add(event);
-    });
+    _engine = _recitation.events().listen(
+      (e) {
+        final event = _map(e);
+        if (event is PositionUpdate && event.word != null) _lastWord = event.word;
+        if (event != null && !_events.isClosed) _events.add(event);
+      },
+      onDone: () => _engineDone.isCompleted ? null : _engineDone.complete(),
+      onError: (Object e) => _events.isClosed ? null : _events.addError(e),
+    );
     final stream = await _recorder.startStream(
       const RecordConfig(encoder: AudioEncoder.pcm16bits, sampleRate: RustRecitationEngine._sampleRate, numChannels: 1),
     );
@@ -122,8 +128,11 @@ class _RustSession implements RecitationSession {
     _audio = stream.listen((chunk) {
       _recitation.pushPcm16(bytes: chunk, sampleRate: RustRecitationEngine._sampleRate);
       _samples += chunk.length ~/ 2;
-      if (!_events.isClosed) {
-        _events.add(LevelUpdate(timeMs: _samples * 1000 ~/ RustRecitationEngine._sampleRate, db: _levelDb(chunk)));
+      // A level about ten times a second is plenty for the meter, whatever size the recorder's chunks are.
+      final ms = _samples * 1000 ~/ RustRecitationEngine._sampleRate;
+      if (ms - _lastLevelMs >= 100 && !_events.isClosed) {
+        _lastLevelMs = ms;
+        _events.add(LevelUpdate(timeMs: ms, db: _levelDb(chunk)));
       }
     });
   }
@@ -135,6 +144,8 @@ class _RustSession implements RecitationSession {
     await _recorder.dispose();
     _stopwatch.stop();
     final mistakes = await _recitation.finish();
+    // The engine's last events (decisions made at the end) come through the stream before it closes.
+    await _engineDone.future.timeout(const Duration(seconds: 2), onTimeout: () {});
     await _engine?.cancel();
     await _events.close();
     return SessionSummary(
