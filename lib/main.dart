@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -24,9 +25,12 @@ Future<void> main() async {
   }
   final (quran, settings) = await (QuranData.load(), AppSettings.load()).wait;
   final info = engineInfo();
+  final engine = createEngine(settings);
+  // The model and reference load in the background while the home screen draws, so the first mic tap is instant.
+  unawaited(engine.warmUp());
   runApp(
     WaiyaApp(
-      engine: createEngine(settings),
+      engine: engine,
       quran: quran,
       settings: settings,
       developerBuilder: (context) => developerPanels(info, appDir, runtimeError),

@@ -179,9 +179,10 @@ class TrackerChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wc = context.wc;
-    return ValueListenableBuilder<TrackerState?>(
-      valueListenable: controller.tracker,
-      builder: (context, state, _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([controller.tracker, controller.phase]),
+      builder: (context, _) {
+        final state = controller.tracker.value;
         final visible = state != null;
         return AnimatedSwitcher(
           duration: context.motion(const Duration(milliseconds: 300)),
@@ -199,7 +200,10 @@ class TrackerChip extends StatelessWidget {
   }
 
   Widget _chip(BuildContext context, TrackerState state, WaiyaColors wc) {
-    final (label, icon) = describe(state);
+    // Before audio flows (loading the engine, or downloading a sample recitation) nothing is being searched yet.
+    final (label, icon) = controller.phase.value == ReaderPhase.starting
+        ? ('Getting ready…', Icons.hourglass_top_rounded)
+        : describe(state);
     final color = switch (state) {
       TrackerState.locked => wc.teal,
       TrackerState.acquiring => wc.gold,

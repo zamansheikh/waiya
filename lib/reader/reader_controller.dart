@@ -265,8 +265,13 @@ class ReaderController extends ChangeNotifier {
 
   // --- the session ---
 
-  Future<void> start({WordRef? focus}) async {
+  /// Completes when a demo's recording has played to the end (null outside a demo).
+  Future<void>? demoFinished;
+
+  /// Starts a session: the microphone, or with [demo] a recorded recitation played through the engine.
+  Future<void> start({WordRef? focus, DemoRecitation? demo}) async {
     if (phase.value != ReaderPhase.idle) return;
+    if (demo != null) _passage = demo.passage;
     _clearProgress();
     tracker.value = TrackerState.acquiring;
     elapsed.value = Duration.zero;
@@ -277,7 +282,14 @@ class ReaderController extends ChangeNotifier {
       if (engine case final StartHintable h) {
         h.startHint = _passage == null ? (focus ?? WordRef(surah, 1, 1)) : null;
       }
-      _session = await engine.start(passage: _passage);
+      if (demo != null) {
+        final session = await engine.startDemo(demo);
+        demoFinished = session.finished;
+        _session = session;
+      } else {
+        demoFinished = null;
+        _session = await engine.start(passage: _passage);
+      }
     } catch (_) {
       phase.value = ReaderPhase.idle;
       tracker.value = null;

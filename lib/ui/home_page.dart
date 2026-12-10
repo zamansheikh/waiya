@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:waiya/data/quran.dart';
+import 'package:waiya/engine/recitation.dart';
 import 'package:waiya/reader/reader_screen.dart';
 import 'package:waiya/state/app_state.dart';
 import 'package:waiya/theme/theme.dart';
@@ -77,13 +78,14 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  void _open(int surah, {int? ayah, bool recite = false, Object? hero}) {
+  void _open(int surah, {int? ayah, bool recite = false, Object? hero, DemoRecitation? demo}) {
     Navigator.push(
       context,
       PageRouteBuilder<void>(
         transitionDuration: context.motion(const Duration(milliseconds: 520)),
         reverseTransitionDuration: context.motion(const Duration(milliseconds: 380)),
-        pageBuilder: (_, _, _) => ReaderScreen(surah: surah, initialAyah: ayah, heroTag: hero, startReciting: recite),
+        pageBuilder: (_, _, _) =>
+            ReaderScreen(surah: surah, initialAyah: ayah, heroTag: hero, startReciting: recite, demo: demo),
         transitionsBuilder: (_, anim, _, child) => FadeTransition(
           opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
           child: child,
@@ -123,11 +125,17 @@ class _HomePageState extends State<HomePage> {
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
                 child: _ReciteButton(
                   onTap: () =>
                       _open(scope.settings.last.value?.surah ?? 1, ayah: scope.settings.last.value?.ayah, recite: true),
                 ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+                child: _DemoCard(onTap: () => _open(1, demo: DemoRecitation.fatihaSkip)),
               ),
             ),
             SliverToBoxAdapter(
@@ -391,6 +399,53 @@ class _ContinueCard extends StatelessWidget {
                 ],
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the sample recitation: a recording with an ayah left out, played through the engine.
+class _DemoCard extends StatelessWidget {
+  const _DemoCard({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final wc = context.wc;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: const Key('demo'),
+        onTap: onTap,
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: wc.gold.withValues(alpha: 0.55)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            child: Row(
+              children: [
+                Icon(Icons.play_circle_outline_rounded, color: wc.gold, size: 30),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('See Waiya catch a mistake',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: wc.ink)),
+                      Text('A sample recitation with an ayah left out',
+                          style: TextStyle(fontSize: 12.5, color: wc.inkMuted)),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: wc.inkMuted),
+              ],
+            ),
           ),
         ),
       ),

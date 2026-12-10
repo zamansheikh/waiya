@@ -16,7 +16,14 @@ import 'package:waiya/widgets/ornaments.dart';
 
 /// The surah as Quran text, with live following when the reciter recites.
 class ReaderScreen extends StatefulWidget {
-  const ReaderScreen({super.key, required this.surah, this.initialAyah, this.heroTag, this.startReciting = false});
+  const ReaderScreen({
+    super.key,
+    required this.surah,
+    this.initialAyah,
+    this.heroTag,
+    this.startReciting = false,
+    this.demo,
+  });
 
   final int surah;
   final int? initialAyah;
@@ -26,6 +33,9 @@ class ReaderScreen extends StatefulWidget {
 
   /// Begin free recitation as soon as the screen opens (the Home "Recite" button).
   final bool startReciting;
+
+  /// Play this recorded recitation through the engine as soon as the screen opens (the Home demo card).
+  final DemoRecitation? demo;
 
   @override
   State<ReaderScreen> createState() => _ReaderScreenState();
@@ -66,6 +76,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       scope.settings.remember(widget.surah, widget.initialAyah ?? 1);
       _consumeScroll(animate: false);
       if (widget.startReciting) _toggleSession();
+      if (widget.demo case final demo?) _startDemo(demo);
     });
   }
 
@@ -197,6 +208,24 @@ class _ReaderScreenState extends State<ReaderScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Waiya needs the microphone to listen. Allow it in Settings.')));
     }
+  }
+
+  /// Plays the demo recitation through the engine; when it has played to the end, stops and shows the summary.
+  Future<void> _startDemo(DemoRecitation demo) async {
+    ctl.setHifz(false);
+    try {
+      await ctl.start(demo: demo);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('The sample recitation could not be loaded. Check the internet connection. ($e)')),
+      );
+      return;
+    }
+    await ctl.demoFinished;
+    // A moment for the engine to confirm what it heard last, as a reciter would pause before stopping.
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    if (mounted && ctl.sessionActive) await _stop();
   }
 
   WordRef _focusWord() {
@@ -336,6 +365,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     padding: const EdgeInsets.only(bottom: 6),
                     child: TrackerChip(controller: ctl, onResume: _restartFromHere),
                   ),
+                  if (widget.demo case final demo?) _DemoNote(demo: demo),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
@@ -639,6 +669,29 @@ class _SurahBanner extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// What the demo plays, above the page.
+class _DemoNote extends StatelessWidget {
+  const _DemoNote({required this.demo});
+
+  final DemoRecitation demo;
+
+  @override
+  Widget build(BuildContext context) {
+    final wc = context.wc;
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+      child: Text.rich(
+        TextSpan(children: [
+          TextSpan(text: 'Sample recitation · ${demo.reciter}\n', style: text.labelMedium?.copyWith(color: wc.gold)),
+          TextSpan(text: '${demo.note}. Watch Waiya follow and catch it.', style: text.bodySmall?.copyWith(color: wc.inkMuted)),
+        ]),
+        textAlign: TextAlign.center,
       ),
     );
   }

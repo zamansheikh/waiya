@@ -23,6 +23,12 @@ const _credits = [
         'Copyright (c) 2026 yazinsai, under the MIT License.',
   ),
   _Credit(
+    'Sample recitation',
+    'EveryAyah.com',
+    'The sample recitation (Mishary Rashid Alafasy) is downloaded from everyayah.com when you open it; it is not '
+        'part of the app.',
+  ),
+  _Credit(
     'ONNX Runtime',
     'Microsoft · MIT',
     'The listening model runs on ONNX Runtime, Copyright (c) Microsoft Corporation, under the MIT License.',
