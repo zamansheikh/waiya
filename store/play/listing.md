@@ -88,4 +88,4 @@ First release. Recite the Quran aloud and Waiya follows each word, marks skipped
 | `feature-graphic.png` | Feature graphic | 1024 x 500 |
 | `screenshots/screenshot-01.png` to `08.png` | Phone screenshots | 1242 x 2208 |
 
-The screens in the phone frames are real captures of the 1.0.0 release build on a Pixel 6, recorded while the sample recitation played. `tools/compose.py` draws the frames and captions; the captures themselves are not kept in the repository.
+The screens in the phone frames are captures of the 1.0.0 release build on a Pixel 6 (10 December 2026). The recitation screens (following, marks, hifz, summary, dark page) come from the same build run with the simulated engine (`--dart-define=WAIYA_FAKE_ENGINE=true`), which drives the real screens with scripted recitation instead of the microphone; the listening screen is real EveryAyah playback. `tools/compose.py` draws the frames and captions; the captures are not kept in the repository.
