@@ -139,8 +139,15 @@ class _RustSession implements RecitationSession {
 
   @override
   Future<SessionSummary> stop() => _stopping ??= () async {
-    await _audio?.cancel();
+    // Keep listening a moment: the stop tap often lands on the last syllable, and the microphone runs a little behind.
+    // Unheard words at the end of a memorization passage would otherwise count as skipped.
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    // Stopping the recorder flushes what it still holds into the stream: wait for that before the engine ends.
+    final drained = Completer<void>();
+    _audio?.onDone(() => drained.isCompleted ? null : drained.complete());
     await _recorder.stop();
+    await drained.future.timeout(const Duration(seconds: 1), onTimeout: () {});
+    await _audio?.cancel();
     await _recorder.dispose();
     _stopwatch.stop();
     final mistakes = await _recitation.finish();

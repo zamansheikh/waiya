@@ -220,6 +220,8 @@ class ReaderController extends ChangeNotifier {
   void setHifz(bool v) {
     if (_hifz == v) return;
     _hifz = v;
+    // Hifz outside a session starts from a clean page: the last session's recited words would otherwise show.
+    if (v && !sessionActive) _clearProgress();
     _refreshAll();
     notifyListeners();
   }
@@ -227,6 +229,7 @@ class ReaderController extends ChangeNotifier {
   /// Selects the memorization range (null: free recitation).
   void setPassage(Passage? p) {
     _passage = p;
+    if (_hifz && !sessionActive) _clearProgress();
     _refreshAll();
     notifyListeners();
   }
