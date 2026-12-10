@@ -43,6 +43,15 @@ Authors, under the SIL Open Font License 1.1: `assets/icon/fonts/OFL-Amiri.txt`.
 
 ## Models and data
 
-The app will download Tilawa's models and Quran reference from tilawa.dev. Their training data and credits are listed
-in upstream's `NOTICE.md` and in each model's manifest (`trainingSources`); the Quran text derives from Tanzil. The
-app must show those credits before any release.
+The app downloads Tilawa's v3 listening model (`tilawa-v3-lite-c16-l256-int8@1`, or the full tier) and its Quran
+reference (`ref-v3.json`) from tilawa.dev on first launch; neither is in the repository or the app package. The v3
+weights are released by the Tilawa project under **CC BY 4.0** (upstream `docs/model-card.md`), which asks for
+attribution. Their training data is listed in upstream's `NOTICE.md` and in each model's manifest
+(`trainingSources`); the reference is phonemized from the Tanzil text. The app shows these credits on its Credits page
+(`lib/ui/about_pages.dart`).
+
+## Sample recitation
+
+The home screen's sample recitation plays Mishary Rashid Alafasy's recitation of Al-Fatiha, downloaded from
+everyayah.com when the user opens it, and credited on the Credits page. It is not in the repository or the app
+package. EveryAyah publishes no terms of use; see `store/play/README.md` before publishing.

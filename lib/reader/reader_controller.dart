@@ -147,6 +147,10 @@ class ReaderController extends ChangeNotifier {
   /// The word the view should bring into sight, set by the word widgets when they become current.
   void Function(Object context)? revealHandler;
 
+  /// Called after the reciter's place moves to [WordRef]. The view uses it to scroll to a place whose words are not
+  /// built yet (the reciter started far down the page or skipped ahead), which [revealHandler] cannot see.
+  void Function(WordRef word)? onCurrentChanged;
+
   final ValueNotifier<ReaderPhase> phase = ValueNotifier(ReaderPhase.idle);
   final ValueNotifier<TrackerState?> tracker = ValueNotifier(null);
   final ValueNotifier<double> level = ValueNotifier(-100);
@@ -361,6 +365,7 @@ class ReaderController extends ChangeNotifier {
       _refresh(i);
     }
     if (old != null && old != idx) _refresh(old);
+    if (old != idx) onCurrentChanged?.call(word);
     // A skipped passage ends where the reciter turned up again.
     for (final entry in _ranges.entries) {
       final r = entry.value;

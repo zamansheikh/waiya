@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:async';
 
 import 'package:flutter/rendering.dart';
@@ -68,6 +69,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
     ctl.setHifz(scope.settings.hifzDefault);
     ctl.revealHandler = (c) => _reveal(c as BuildContext);
+    ctl.onCurrentChanged = _currentChanged;
     ctl.addListener(_structure);
     _shownSurah = widget.surah;
     final target = widget.initialAyah;
@@ -146,7 +148,26 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
   }
 
+  /// Counts the word widgets' requests to be brought into sight, so [_currentChanged] can tell whether one came.
+  int _reveals = 0;
+
+  /// The reciter's place moved. A built word asks to be revealed itself, in a post-frame callback registered before this
+  /// one; when none asked, the word isn't built (far below or above), so scroll to its ayah instead.
+  void _currentChanged(WordRef word) {
+    final before = _reveals;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _reveals != before || ctl.currentWord != word) return;
+      if (DateTime.now().isBefore(_pausedUntil)) {
+        _following.value = false;
+        return;
+      }
+      _scrollToAyah(word.ayah, animate: true);
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
   void _reveal(BuildContext c) {
+    _reveals++;
     if (!mounted || !_scroll.hasClients) return;
     if (DateTime.now().isBefore(_pausedUntil)) {
       _following.value = false;
@@ -517,7 +538,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
             },
           ),
         ),
-        const SliverToBoxAdapter(child: SizedBox(height: 210)),
+        // Room below the last ayah, so that it too can scroll up to the reading line (36% down, where _reveal puts the
+        // current word) instead of staying under the recite button.
+        SliverLayoutBuilder(
+          builder: (context, constraints) => SliverToBoxAdapter(
+            child: SizedBox(height: max(210.0, constraints.viewportMainAxisExtent * 0.6)),
+          ),
+        ),
       ],
     );
   }

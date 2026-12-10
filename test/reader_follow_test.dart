@@ -1,0 +1,115 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:waiya/data/quran.dart';
+import 'package:waiya/engine/recitation.dart';
+import 'package:waiya/reader/reader_screen.dart';
+import 'package:waiya/state/app_state.dart';
+import 'package:waiya/theme/theme.dart';
+
+/// An engine whose events the test sends, to put the reciter anywhere on the page.
+class _ScriptedEngine implements RecitationEngine {
+  final events = StreamController<RecitationEvent>.broadcast();
+
+  @override
+  Future<bool> get isReady async => true;
+
+  @override
+  Stream<PrepareProgress> prepare() => const Stream.empty();
+
+  @override
+  Future<void> warmUp() async {}
+
+  @override
+  Future<RecitationSession> start({Passage? passage}) async => _Session(events.stream);
+
+  @override
+  Future<DemoSession> startDemo(DemoRecitation demo) => throw UnimplementedError();
+}
+
+class _Session implements RecitationSession {
+  _Session(this.events);
+
+  @override
+  final Stream<RecitationEvent> events;
+
+  @override
+  Future<SessionSummary> stop() async => const SessionSummary(mistakes: [], duration: Duration.zero);
+}
+
+void main() {
+  late QuranData quran;
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    quran = await QuranData.load();
+  });
+
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  /// Opens [surah] on a phone-sized screen and starts reciting with an engine the test drives.
+  Future<_ScriptedEngine> openReciting(WidgetTester tester, int surah) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final engine = _ScriptedEngine();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.light),
+        home: AppScope(
+          engine: engine,
+          quran: quran,
+          settings: AppSettings.memory(),
+          child: ReaderScreen(surah: surah, startReciting: true),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    return engine;
+  }
+
+  Future<void> reciterAt(WidgetTester tester, _ScriptedEngine engine, WordRef word) async {
+    engine.events.add(PositionUpdate(timeMs: 0, state: TrackerState.locked, word: word));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  /// Where [word] is drawn on screen, if it is built and on screen.
+  Rect? rectOf(WidgetTester tester, WordRef word) {
+    final screen = Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
+    for (final e in find.text(quran.word(word)).evaluate()) {
+      final r = tester.getRect(find.byElementPredicate((x) => x == e));
+      if (screen.overlaps(r)) return r;
+    }
+    return null;
+  }
+
+  testWidgets('the page scrolls to a place far below that is not built yet', (tester) async {
+    final engine = await openReciting(tester, 2);
+    const far = WordRef(2, 102, 1);
+    expect(rectOf(tester, far), isNull, reason: 'ayah 102 starts far off screen');
+    await reciterAt(tester, engine, far);
+    final r = rectOf(tester, far);
+    expect(r, isNotNull, reason: 'the page did not follow the reciter to 2:102');
+    final button = tester.getRect(find.bySemanticsLabel('Stop reciting'));
+    expect(r!.bottom, lessThan(button.top));
+  });
+
+  for (final surah in [1, 97, 103, 108, 112, 114]) {
+    testWidgets('the last ayah of surah $surah comes up out from under the recite button', (tester) async {
+      final engine = await openReciting(tester, surah);
+      final ayahs = quran.ayahs(surah);
+      final last = WordRef(surah, ayahs.length, ayahs.last.length);
+      await reciterAt(tester, engine, WordRef(surah, ayahs.length, 1));
+      await reciterAt(tester, engine, last);
+      final r = rectOf(tester, last);
+      expect(r, isNotNull);
+      final button = tester.getRect(find.bySemanticsLabel('Stop reciting'));
+      // Clear of the button and of the glow around it.
+      expect(r!.bottom, lessThan(button.top - 40), reason: 'last word at ${r.bottom}, button at ${button.top}');
+    });
+  }
+}

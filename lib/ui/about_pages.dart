@@ -40,11 +40,14 @@ const _credits = [
         '(github.com/aliftype/amiri).',
   ),
   _Credit(
-    'Model training data',
-    'Various licenses',
-    'The listening models were trained on recitation data including the Tarteel tlog dataset (CC-BY-4.0) and other '
-        'public Quran recitation corpora, as listed in Tilawa\'s NOTICE and in each model\'s manifest. The full list '
-        'is kept with the model files.',
+    'Listening model',
+    'Tilawa v3 · CC BY 4.0',
+    'The listening model (tilawa-v3-lite-c16-l256-int8 and tilawa-v3-full-c16-l256-int8) is by the Tilawa project '
+        '(yazinsai), released under the Creative Commons Attribution 4.0 licence, and downloaded from tilawa.dev on '
+        'first launch. It was trained on tarteel-ai/tlog (Tarteel, CC BY 4.0); Salama1429/tarteel-ai-everyayah-Quran, '
+        'azizbekphd/ikhlas_recitations, obadx/muaalem-annotated-v3, obadx/qdat and sobolev210/quran-recitation-errors '
+        '(MIT); fawazahmed0/quran-audio (CC0 1.0); rabah2026/Quran-Ayah-Corpus and zaibihassan/Quranic-Recitation-Data '
+        '(Apache 2.0); and recordings contributed with consent. The architecture follows k2-fsa icefall (Apache 2.0).',
   ),
 ];
 
