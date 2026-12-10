@@ -95,6 +95,20 @@ python3 tools/make-icon.py              # assets/icon/*.png
 dart run flutter_launcher_icons         # every Android and iOS size
 ```
 
+## Releasing
+
+A release build is signed with the upload key named in `android/key.properties` (`storeFile`, `storePassword`,
+`keyAlias`, `keyPassword`) when that file exists, and with the debug key otherwise; the file is never committed.
+`tools/make-upload-key.sh` creates the key once, in `~/Documents/_Secrets/android-signing/waiya/`.
+
+```bash
+flutter build appbundle --release       # build/app/outputs/bundle/release/app-release.aab
+```
+
+`store/play/README.md` lists what Play Console asks for, what has been checked on the bundle, and the decisions left
+before publishing. The listing, privacy policy, Console answers and graphics are in `store/play/`; the privacy policy
+page in `docs/` is generated from `store/play/privacy-policy.md` by `store/play/tools/make-site.py`.
+
 ## Licence and credits
 
 MIT ([LICENSE](LICENSE)). The engine is a port of [Tilawa](https://github.com/yazinsai/tilawa) by yazinsai (MIT), and

@@ -56,7 +56,11 @@ The full list is in `docs/PLAN.md`. The ones that break parity silently:
 ## Rules
 
 - **Nothing leaves the phone.** The only network use is downloading the model and the reference from tilawa.dev (or a
-  mirror). No analytics, accounts or ads.
+  mirror) and the sample recitation from everyayah.com. No analytics, accounts or ads. The privacy policy
+  (`store/play/privacy-policy.md`) and Play's Data safety answers (`store/play/console-answers.md`) say so: a change
+  here changes them too.
 - **Never commit recordings** of anyone's recitation, ours included. Parity clips live outside the repo.
-- **Keep upstream's credit.** `NOTICE.md` carries upstream's MIT notice; the app needs a credits page for the models'
-  training data before any release.
+- **Keep upstream's credit.** `NOTICE.md` carries upstream's MIT notice and the model's CC BY 4.0 attribution; the
+  Credits page (`lib/ui/about_pages.dart`) shows both. A new model or data source needs its credit in both places.
+- **The release key never enters the repository.** `android/key.properties` and `*.jks` are gitignored; the key lives in
+  `~/Documents/_Secrets/android-signing/waiya/`. Never print the properties file.

@@ -1,0 +1,65 @@
+# Publishing Waiya on Google Play
+
+Everything Play Console asks for, in the order it asks. Prepared for version 1.0.0 (version code 1) on 10 December 2026. Nothing has been uploaded yet.
+
+## In this folder
+
+| File | What it is |
+|---|---|
+| `listing.md` | App name, short and full description, release notes, category, store settings |
+| `privacy-policy.md` | The privacy policy. `tools/make-site.py` turns it into `docs/privacy/index.html` (and `docs/index.html`); never edit the HTML by hand |
+| `console-answers.md` | Answers for Data safety, content rating, target audience, ads, advertising ID, app access |
+| `icon-512.png` | Store icon, from `assets/icon/icon.png` |
+| `feature-graphic.png` | Feature graphic |
+| `screenshots/` | Eight phone screenshots |
+| `tools/compose.py` | Draws the screenshots, feature graphic and icon from phone captures |
+| `tools/make-site.py` | Writes the privacy policy page and the one-page site |
+
+## Checked on the 1.0.0 bundle
+
+Built with `flutter build appbundle --release` on 10 December 2026, signed with the debug key because the upload key does not exist yet (see below).
+
+| | |
+|---|---|
+| Package name | `com.silifton.waiya` |
+| Version | 1.0.0, version code 1 |
+| Target API level | 36. Minimum 24 (Android 7.0) |
+| ABIs | arm64-v8a, armeabi-v7a, x86_64. ONNX Runtime's 32-bit x86 library is left out on purpose (`android/app/build.gradle.kts`) |
+| 16 KB page size | Every native library's LOAD segments are aligned to 16 KB or more (`llvm-readelf -l`) |
+| Size | Bundle 150 MB with all three ABIs; Play serves one ABI, about 60 MB on a 64-bit ARM phone (the arm64 APK is 59.7 MB). ONNX Runtime is about half of it |
+| Permissions | `RECORD_AUDIO`, `INTERNET`, `ACCESS_NETWORK_STATE` |
+| Advertising ID permission | Not in the manifest |
+| Listing text | Name 30 of 30 characters, short description 76 of 80, full description 2,094 of 4,000, release notes 200 of 500 |
+| Graphics | Icon 512 x 512, feature graphic 1024 x 500, screenshots 1242 x 2208, none with transparency |
+
+## Before you open Play Console
+
+Things only you can do or decide.
+
+1. **Create the upload key**, once: `sh tools/make-upload-key.sh`. It asks for a password, puts the key in `~/Documents/_Secrets/android-signing/waiya/waiya-upload.jks`, writes `android/key.properties` (gitignored) and pairs it with Project Vault. Then copy the key somewhere off this machine. With Play App Signing this is only the upload key: Google keeps the key users' phones see, and Play support can register a new upload key if this one is lost.
+2. **Build the signed bundle**: `flutter build appbundle --release`, then check that it is signed with your key and not the debug key: `keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab` should show `CN=Silifton`, not `CN=Android Debug`.
+3. **Choose where the privacy policy lives.** Play needs a public address. The `waiya` repository is private, so GitHub Pages from it needs a paid GitHub plan. The choices: make the repository public (it is MIT already) and serve `docs/` with Pages, as gyotaku-android does; or put `docs/` in a small public repository of its own (for example `zamansheikh/waiya-site`), giving `https://zamansheikh.github.io/waiya-site/privacy/`; or any other host. Then put the address in `listing.md`.
+4. **Decide about the sample recitation.** The demo downloads Mishary Alafasy's recitation of Al-Fatiha from everyayah.com when opened, and credits both. EveryAyah publishes no terms of use; its recordings are widely used by Quran apps, and the app never redistributes them (each phone downloads them from EveryAyah), but nobody has given written permission. Keep it as it is, write to EveryAyah first, or ship without the demo (the "See Waiya catch a mistake" card in `lib/ui/home_page.dart`).
+5. **Choose the contact email.** Play shows it publicly on the listing, and the privacy policy and site send people to it.
+6. **Decide the package name for good.** It is `com.silifton.waiya`. Play never lets a published package name change.
+
+## Settled already
+
+- **The model's licence.** The app downloads Tilawa's v3 listening model, released under CC BY 4.0 (upstream `docs/model-card.md`), which allows use in any app with attribution. The attribution, with the model's training sources, is on the app's Credits page and in `NOTICE.md`.
+- **The engine's licence.** `@tilawa/core` is MIT; the Rust port keeps its copyright notice (`NOTICE.md`, Credits page).
+- **The name.** The app is not called Tilawa: Waiya is its own name, and its credits name Tilawa as the engine it is built on. tilawa.dev lists apps built on Tilawa at tilawa.dev/apps; asking to be listed is optional.
+
+## Steps in Play Console
+
+1. **Create the app.** Name `Waiya: Recite & Memorize Quran`, default language English (United States), App, Free. Accept the declarations.
+2. **Store listing.** Paste the short and full description from `listing.md`. Upload `icon-512.png`, `feature-graphic.png` and the eight files in `screenshots/` as phone screenshots.
+3. **Store settings.** Category Education, contact details and website from the table in `listing.md`.
+4. **Privacy policy.** The address chosen in step 3 above, ending in `/privacy/`.
+5. **App content.** From `console-answers.md`: app access, ads, content rating, target audience, data safety, advertising ID, and No to the government, financial, health and news declarations.
+6. **Upload the bundle** to a closed testing track first, as with gyotaku, with the release notes from `listing.md`. Accept Play App Signing: Play then keeps the signing key and yours is the upload key. Builds signed by Play will not install over ones built here, and the other way round.
+7. **Before production**, try the Play-installed build on a phone: first launch downloads the model, the sample recitation plays and its skipped ayah is marked, and a real recitation is followed.
+
+## Not checked yet
+
+- An older or low-end Android phone (only a Pixel 6 and emulators so far), and battery use over a long session.
+- iPhone: the app runs on the iOS simulator; no real iPhone and no App Store kit yet.
