@@ -5,10 +5,10 @@ memorization mistakes. The name is from 69:12, *"an ear that retains"* (أذن �
 runs on a Rust port of the Tilawa engine ([`@tilawa/core`](https://github.com/yazinsai/tilawa) by yazinsai), with a
 Flutter UI.
 
-**Status:** phase 0 done ([docs/PHASE0.md](docs/PHASE0.md)). The app downloads the model on first launch and runs it
-from Rust through ONNX Runtime on Android and iOS, at under 3% of real time on the emulator and simulator, and
-microphone audio reaches Rust. The engine port itself (phase 1 on) has not started. The plan, phases and porting rules
-are in [docs/PLAN.md](docs/PLAN.md).
+**Status:** the engine is fully ported to Rust and gives upstream's output exactly, from raw audio to mistakes
+([docs/PORT.md](docs/PORT.md)); the app runs on it on Android and iOS: first-launch download, live following, mistakes,
+hifz mode ([docs/screenshots/](docs/screenshots/)). Not yet: real phones (phase 5). Plan and porting rules:
+[docs/PLAN.md](docs/PLAN.md), [docs/PORTING.md](docs/PORTING.md).
 
 ## Layout
 
@@ -16,7 +16,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 |---|---|
 | `crates/tilawa-engine/` | The engine port: plain Rust, no FFI or Flutter |
 | `crates/tilawa-ort/` | The ONNX Runtime backend (`ort` crate) |
-| `crates/tilawa-cli/` | `tilawa bench`: the model from the command line |
+| `crates/tilawa-cli/` | `tilawa bench`, `evidence`, `run`: the engine from the command line |
 | `rust/` | `rust_lib_waiya`, the bridge crate the app calls (`rust/src/api/`) |
 | `parity/` | Upstream's side of the comparison: the same input through onnxruntime-node |
 | `tools/` | Download scripts for the model and ONNX Runtime; `make-icon.py`, the app icon |
@@ -50,8 +50,30 @@ flutter_rust_bridge_codegen generate      # after changing rust/src/api
 flutter analyze && flutter test
 flutter build apk --debug
 flutter run -d <simulator id>             # see below about `flutter build ios --simulator`
-flutter test integration_test             # on a running emulator, simulator or phone; model_test prints timings
+flutter test integration_test/model_test.dart -d DEVICE   # model timings on a device
 ```
+
+The simulated engine (no microphone, scripted recitation with mistakes) is one flag away:
+`flutter run --dart-define=WAIYA_FAKE_ENGINE=true`.
+
+## Checking the engine against upstream
+
+Upstream's own engine is the reference (`parity/`, needs Node and `npm install` there):
+
+```bash
+parity/fetch-clips.sh && parity/make-golden.sh && node parity/steps.mjs   # five recitations, upstream's runs
+cargo build --release -p tilawa-cli && parity/check-port.sh             # 20 end-to-end comparisons
+cargo test --release -p tilawa-engine                                    # layer by layer
+```
+
+## Trying it on a phone
+
+1. Plug in the phone with USB debugging on (Android) and run `flutter devices` for its id.
+2. `flutter run -d DEVICE` (the Rust engine is compiled optimized even in debug builds). First launch downloads the
+   model and reference (33 MB); grant the microphone; open a surah, tap the mic and recite.
+3. Timings on the phone: `flutter test integration_test/model_test.dart -d DEVICE`, and the whole engine on a real
+   recitation with a skipped ayah: run `(cd parity/clips && python3 -m http.server 8765)` on the Mac, then
+   `flutter test integration_test/engine_clip_test.dart -d DEVICE --dart-define=CLIP_HOST=<the Mac's LAN IP>`.
 
 Needs Rust (rustup), Flutter 3.50, `flutter_rust_bridge_codegen` 2.13.0, the Android NDK, Xcode, and Node for
 `parity/`. If `pod install` fails with a Unicode error, run it with `LANG=en_US.UTF-8`.

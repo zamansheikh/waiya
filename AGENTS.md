@@ -28,6 +28,15 @@ github.com/yazinsai/tilawa). Read `README.md` and `docs/PLAN.md` first; this fil
   (`emulator -avd waiya_test -no-window -no-audio -port 5580`). On it, a ring around the app's icon is the launcher
   marking a suggested app, not part of the icon.
 
+## Testing on devices
+
+- The app uses the Rust engine; `--dart-define=WAIYA_FAKE_ENGINE=true` swaps in the simulated one
+  (`lib/engine/fake_engine.dart`) for screenshots and demos.
+- Emulators and simulators have no usable microphone. `integration_test/engine_clip_test.dart` feeds a real recitation
+  (served from `parity/clips` by `python3 -m http.server 8765`) through the same bridge calls the microphone uses.
+- `rust/src/host.rs` owns the loaded engine and the per-recitation sessions; `rust/src/api/` is only what Dart sees
+  (flutter_rust_bridge exposes every public item it finds there).
+
 ## Names
 
 - The app is Waiya: `com.silifton.waiya` on both platforms, Dart package `waiya`, bridge crate `rust_lib_waiya`.

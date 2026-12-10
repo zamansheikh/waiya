@@ -1,6 +1,7 @@
 # Plan: Waiya, a Flutter app on a Rust port of the Tilawa engine
 
-Written 9 December 2026. Phase 0 is done (10 December): results in [PHASE0.md](PHASE0.md).
+Written 9 December 2026. Phases 0–4 are done (10 December): [PHASE0.md](PHASE0.md) and [PORT.md](PORT.md). What's
+left is phase 5, real phones.
 
 ## Goal
 
@@ -103,10 +104,10 @@ These rules are what keep the port's output identical to upstream's.
 | Phase | What | Upstream lines | Done when |
 |---|---|---|---|
 | 0. Spikes (**done** on the Mac, the Android emulator and the iPhone simulator; real phones still to measure) | The `lite` model through ort from Rust via the bridge, in the app on Android and iOS. A tract trial. A `record` PCM stream reaching Rust. | – | The model runs on both platforms; milliseconds per window measured |
-| 1. Listener | `audio.ts` (resampler), `fbank.ts`, `snr.ts`, `listener.ts`, `gap-decode.ts`, `ctc.ts`, the model manifest, registry and download | ~1,500 | Evidence matches upstream on the scenarios and on real clips |
-| 2. Reference and tracker | `reference.ts`, `tracker.ts` (2,594) and what it uses: `fuzzy`, `local`, `multihead`, `slot-spans`, `noisy-channel`, `gating`, `hypotheses`, `parallel-phrases`, `seam-*`, `mushaf-marks`, `formula-slots`, `madd-drops`, `duration`, `disambiguation` | ~5,000 | Position events match |
-| 3. Checker and session | `checker.ts` (2,955), `checker-lexical`, `checker-swap-tail`, `pronunciation`, `ayah-ledger`, `events`, both session files and the policy | ~4,500 | Every upstream parity scenario passes |
-| 4. App | Built alongside phases 1–3 against a fake event stream: model download with progress, free recitation, memorization of a chosen passage, a mushaf page that follows the reciter, the mistakes list, a lite/full setting, a credits page | – | Works end to end on the real engine |
+| 1. Listener (**done**) | `audio.ts` (resampler), `fbank.ts`, `snr.ts`, `listener.ts`, `gap-decode.ts`, `ctc.ts`, the model manifest, registry and download | ~1,500 | Evidence matches upstream on the scenarios and on real clips |
+| 2. Reference and tracker (**done**) | `reference.ts`, `tracker.ts` (2,594) and what it uses: `fuzzy`, `local`, `multihead`, `slot-spans`, `noisy-channel`, `gating`, `hypotheses`, `parallel-phrases`, `seam-*`, `mushaf-marks`, `formula-slots`, `madd-drops`, `duration`, `disambiguation` | ~5,000 | Position events match |
+| 3. Checker and session (**done**: 20 of 20 end-to-end runs identical to upstream) | `checker.ts` (2,955), `checker-lexical`, `checker-swap-tail`, `pronunciation`, `ayah-ledger`, `events`, both session files and the policy | ~4,500 | Every upstream parity scenario passes |
+| 4. App (**done**; on the real engine on the emulator and simulator) | Built alongside phases 1–3 against a fake event stream: model download with progress, free recitation, memorization of a chosen passage, a mushaf page that follows the reciter, the mistakes list, a lite/full setting, a credits page | – | Works end to end on the real engine |
 | 5. Devices | Upstream's target floor: a 2020 mid-range Android phone (Snapdragon 7xx, 4 GB) and iPhone XR/11. Real-time factor, memory, battery, time to first warning | – | Real time with headroom on the floor devices |
 
 Rough time, one person: phase 0 about a week, phase 1 one to two weeks, phases 2 and 3 two to three weeks each,
