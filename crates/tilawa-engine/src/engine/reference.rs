@@ -229,6 +229,8 @@ pub struct ReferenceIndex {
     starts: Vec<usize>,
     /// `parallelPaths`' per-index cache (upstream keeps it in a `WeakMap`).
     pub(crate) parallel_cache: OnceLock<IndexMap<usize, Vec<ParallelPath>>>,
+    /// `slotSpans`' per-index cache (upstream keeps it in a `WeakMap`).
+    pub(crate) slot_cache: OnceLock<Vec<crate::engine::slot_spans::SlotSpan>>,
 }
 
 pub const GRAM_SIZE: usize = 4;
@@ -381,6 +383,7 @@ pub fn finish(version: &str, inventory_id: &str, tokens: &str, phonemes: Vec<cha
         aux: extra.aux,
         starts,
         parallel_cache: OnceLock::new(),
+        slot_cache: OnceLock::new(),
     }
 }
 

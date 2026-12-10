@@ -15,4 +15,5 @@ pub mod mushaf_marks;
 pub mod noisy_channel;
 pub mod parallel_phrases;
 pub mod reference;
+pub mod slot_spans;
 pub mod tracker;
