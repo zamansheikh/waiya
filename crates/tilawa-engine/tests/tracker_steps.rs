@@ -105,6 +105,7 @@ fn replay(index: &Arc<ReferenceIndex>, options: TrackerOptions, cells: &[Phoneme
 #[test]
 fn golden_steps_match_upstream() {
     let Some(index) = common::index_arc() else { return };
+    let index = &index;
     let dir = common::golden_dir();
     let Ok(read) = std::fs::read_dir(&dir) else {
         eprintln!("skipped: golden dir {} is absent", dir.display());
@@ -182,6 +183,7 @@ fn options_of(v: &Value, passage: Option<TrackerPassage>) -> TrackerOptions {
 #[test]
 fn synthetic_scenarios_match_upstream() {
     let Some(index) = common::index_arc() else { return };
+    let index = &index;
     let Some(f) = common::fixture("tracker.json") else { return };
     let cases = f["cases"].as_array().unwrap();
     let next = std::sync::atomic::AtomicUsize::new(0);
@@ -261,6 +263,7 @@ fn replay_case(index: &Arc<ReferenceIndex>, c: &Value) -> usize {
 #[test]
 fn push_time_on_the_longest_golden() {
     let Some(index) = common::index_arc() else { return };
+    let index = &index;
     let dir = common::golden_dir();
     let Ok(read) = std::fs::read_dir(&dir) else { return };
     let mut best: Option<(usize, String)> = None;
