@@ -72,6 +72,8 @@ screens), so they show what the app does without anyone's voice.</sub>
 - **Hifz mode.** Choose the ayahs you are memorizing and the page hides them; each word appears only as you recite it.
 - **Listen before you recite.** Tap an ayah's number to hear it, play from there to the end of the surah, or repeat one
   ayah until you know it, in the voice of 14 reciters (recordings from [EveryAyah](https://everyayah.com)).
+- **Read along in English or Bangla.** Turn on the pronunciation in Settings and each word shows how it is said, right
+  under the Arabic ([how it is made and checked](docs/PRONUNCIATION.md)).
 - **A summary when you stop:** accuracy, time, and every mistake, one tap from its place on the page.
 - **Private and offline.** The listening model runs on the phone. No account, no ads, no analytics; after a one-time
   download (25 MB, or 68 MB for the Full model) it works without a connection.

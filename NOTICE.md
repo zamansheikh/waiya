@@ -50,6 +50,9 @@ attribution. Their training data is listed in upstream's `NOTICE.md` and in each
 (`trainingSources`); the reference is phonemized from the Tanzil text. The app shows these credits on its Credits page
 (`lib/ui/about_pages.dart`).
 
+The pronunciation files in the app (`assets/quran/pronunciation-*.json`) are spelled by `tools/make-pronunciation.py` from
+the phonemes in that reference, which `@tilawa/core` (MIT) ships and quran-transcript (MIT) made from the Tanzil text.
+
 ## Recitations for listening
 
 When the user listens to an ayah, the app downloads that ayah's recording from EveryAyah

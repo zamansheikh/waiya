@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:waiya/data/pronunciation.dart';
 import 'package:waiya/data/quran.dart';
 import 'package:waiya/engine/ayah_audio.dart';
 import 'package:waiya/engine/recitation.dart';
@@ -122,14 +123,49 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   GlobalKey _chunkKey(int i) => _chunkKeys.putIfAbsent(i, GlobalKey.new);
 
+  /// Where [chunk] should be: counted from the built chunk nearest to it, whose place is known, and the mean height of
+  /// the chunks measured so far. Each jump to it builds chunks nearer to the target, so the next estimate is better.
   double _estimateOffset(int chunk) {
     final known = _chunkHeights.values;
     final avg = known.isEmpty ? 430.0 : known.reduce((a, b) => a + b) / known.length;
-    var y = 300.0;
-    for (var i = 0; i < chunk; i++) {
-      y += _chunkHeights[i] ?? avg;
+    (int, double, double)? nearest; // its index, top and height
+    for (var i = 0; i < ctl.layout.chunks.length; i++) {
+      final ro = _chunkKeys[i]?.currentContext?.findRenderObject();
+      if (ro is! RenderBox || !ro.attached || !ro.hasSize) continue;
+      if (nearest != null && (nearest.$1 - chunk).abs() <= (i - chunk).abs()) continue;
+      nearest = (i, RenderAbstractViewport.of(ro).getOffsetToReveal(ro, 0).offset, ro.size.height);
     }
-    return y;
+    final (from, y, height) = nearest ?? (0, 300.0, avg);
+    // Down the page, from its end: one far taller than the mean would otherwise be landed in again and again.
+    return from < chunk ? y + height + (chunk - from - 1) * avg : y - (from - chunk) * avg;
+  }
+
+  /// The ayah about a quarter of the way down the page now, or null at the top of the surah.
+  int? _ayahInView() {
+    if (!_scroll.hasClients || _scroll.position.pixels < 200) return null;
+    final line = _scroll.position.viewportDimension * 0.22;
+    for (var i = 0; i < ctl.layout.chunks.length; i++) {
+      final ro = _chunkKeys[i]?.currentContext?.findRenderObject();
+      if (ro is! RenderBox || !ro.attached || !ro.hasSize) continue;
+      final top = RenderAbstractViewport.of(ro).getOffsetToReveal(ro, 0).offset - _scroll.position.pixels;
+      if (line < top || line >= top + ro.size.height) continue;
+      final chunk = ctl.layout.chunks[i];
+      return chunk.fromAyah + ((line - top) / ro.size.height * (chunk.toAyah - chunk.fromAyah + 1)).floor();
+    }
+    return null;
+  }
+
+  /// Settings, then back to the same ayah: a new text size or pronunciation changes how tall everything above it is.
+  Future<void> _openSettings() async {
+    final settings = AppScope.of(context).settings;
+    final ayah = _ayahInView();
+    final before = (settings.textSize, settings.pronunciation);
+    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SettingsPage()));
+    if (before == (settings.textSize, settings.pronunciation)) return;
+    await PronunciationText.load(settings.pronunciation);
+    if (!mounted) return;
+    _chunkHeights.clear();
+    if (ayah != null) await _scrollToAyah(ayah, animate: false);
   }
 
   void _consumeScroll({required bool animate}) {
@@ -149,7 +185,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     });
     _pausedUntil = DateTime.fromMillisecondsSinceEpoch(0);
     final duration = animate && !context.reduceMotion ? const Duration(milliseconds: 450) : Duration.zero;
-    for (var attempt = 0; attempt < 5 && mounted; attempt++) {
+    for (var attempt = 0; attempt < 12 && mounted; attempt++) {
       await WidgetsBinding.instance.endOfFrame;
       final c = _anchorKey?.currentContext;
       if (c != null && c.mounted) {
@@ -301,7 +337,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
   void _onWordTap(int idx) {
     final m = ctl.mistakeAt(idx);
     if (m == null) return;
-    showMistakeSheet(context, m, ctl.quran.word(ctl.layout.ref(idx)));
+    final at = ctl.layout.ref(idx);
+    final said = PronunciationText.ready(AppScope.of(context).settings.pronunciation);
+    showMistakeSheet(context, m, ctl.quran.word(at), pronunciation: said?.word(at.surah, at.ayah, at.word));
   }
 
   void _listen(int ayah, {bool continuous = false}) {
@@ -526,17 +564,27 @@ class _ReaderScreenState extends State<ReaderScreen> {
               ],
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.text_fields_rounded),
-            tooltip: 'Text size',
-            onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SettingsPage())),
-          ),
+          IconButton(icon: const Icon(Icons.text_fields_rounded), tooltip: 'Text size', onPressed: _openSettings),
         ],
       ),
     );
   }
 
+  /// The chosen pronunciation, once read; asks for it the first time.
+  PronunciationText? _pronunciation(Pronunciation p) {
+    final ready = PronunciationText.ready(p);
+    if (ready == null && p != Pronunciation.off) {
+      unawaited(
+        PronunciationText.load(p).then((_) {
+          if (mounted) setState(() {});
+        }),
+      );
+    }
+    return ready;
+  }
+
   Widget _page(BuildContext context, Surah surah, double fontSize) {
+    final said = _pronunciation(AppScope.of(context).settings.pronunciation);
     final layout = ctl.layout;
     final wc = context.wc;
     final hero = widget.heroTag != null && surah.number == _openedSurah;
@@ -576,6 +624,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       style: quranStyle(fontSize * 1.05, wc.ink).copyWith(height: 1.6),
                     ),
                   ),
+                  if (said != null)
+                    Padding(
+                      padding: EdgeInsets.only(top: pronunciationGap(fontSize)),
+                      child: ExcludeSemantics(
+                        child: Text(
+                          said.ayahWords(1, 1).join(' '),
+                          textAlign: TextAlign.center,
+                          style: pronunciationStyle(fontSize, wc.ink.withValues(alpha: wc.ink.a * 0.72)),
+                        ),
+                      ),
+                    ),
                 ],
                 const SizedBox(height: 8),
                 const OrnamentRule(),
@@ -603,6 +662,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   controller: ctl,
                   chunk: chunk,
                   fontSize: fontSize,
+                  pronunciation: said,
                   anchorAyah: _anchorAyah != null && _anchorAyah! >= chunk.fromAyah && _anchorAyah! <= chunk.toAyah
                       ? _anchorAyah
                       : null,

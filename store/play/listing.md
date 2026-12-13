@@ -46,6 +46,7 @@ PRIVATE AND OFFLINE
 
 COMFORTABLE TO READ
 
+• Pronunciation under every word, in English or Bangla letters, if you read Arabic slowly. Turn it on in Settings.
 • Light and dark pages.
 • Adjustable text size.
 • Browse by surah or by juz, and continue where you stopped.
@@ -57,6 +58,12 @@ Waiya is a revision helper, not a replacement for a teacher. It can miss a mista
 CREDITS
 
 Waiya follows your recitation with a port of the open-source Tilawa engine (MIT). The listening model is Tilawa's v3 model (CC BY 4.0). The Quran text is from the Tanzil Project. The recitations you can listen to are from EveryAyah.com. The full credits are in the app.
+```
+
+## Release notes for 1.1.0 (500 characters at most)
+
+```
+New: pronunciation under every word, in English or Bangla letters, for anyone who reads Arabic slowly. Turn it on in Settings. In hifz mode it stays hidden with the word. Also: the page opens at the right ayah more reliably in long surahs, and the status bar is readable in Settings on light pages.
 ```
 
 ## Release notes for 1.0.0 (500 characters at most)

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Brand colors from the app icon.
@@ -130,6 +131,8 @@ ThemeData buildTheme(Brightness brightness) {
       elevation: 0,
       scrolledUnderElevation: 0,
       foregroundColor: scheme.onSurface,
+      // Judged from the bar's own colour, which is transparent, the status bar's icons would be white on paper.
+      systemOverlayStyle: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
     ),
     cardTheme: CardThemeData(
       elevation: 0,

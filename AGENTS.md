@@ -37,6 +37,15 @@ github.com/yazinsai/tilawa). Read `README.md` and `docs/PLAN.md` first; this fil
 - `rust/src/host.rs` owns the loaded engine and the per-recitation sessions; `rust/src/api/` is only what Dart sees
   (flutter_rust_bridge exposes every public item it finds there).
 
+## Pronunciation
+
+- `assets/quran/pronunciation-{english,bangla}.json` are generated: change `tools/make-pronunciation.py`, never the files,
+  then run `python3 tools/check-pronunciation.py` and `flutter test test/pronunciation_test.dart`. Both scripts read
+  `ref-v3.json` from `parity/node_modules` (`npm install` in `parity/`). `docs/PRONUNCIATION.md` says how it was verified and
+  lists the words with rules of their own. It is the Quran: nothing is guessed, and every correction gets a test.
+- Developer is in Settings only in debug builds, or after seven taps on the version in About. `lib/version.dart` repeats
+  the version in `pubspec.yaml`; a test keeps them the same.
+
 ## Names
 
 - The app is Waiya: `com.silifton.waiya` on both platforms, Dart package `waiya`, bridge crate `rust_lib_waiya`.

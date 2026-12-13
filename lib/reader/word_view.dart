@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:waiya/data/pronunciation.dart';
 import 'package:waiya/data/quran.dart';
 import 'package:waiya/reader/reader_controller.dart';
 import 'package:waiya/theme/theme.dart';
@@ -11,6 +12,13 @@ import 'package:waiya/widgets/ornaments.dart';
 
 TextStyle quranStyle(double size, Color color) =>
     TextStyle(fontFamily: quranFont, fontSize: size, height: 1.0, color: color);
+
+/// The pronunciation under an Arabic word of [arabicSize]: small, but never below what can be read.
+TextStyle pronunciationStyle(double arabicSize, Color color) =>
+    TextStyle(fontSize: math.max(12.5, arabicSize * 0.42), height: 1.25, color: color);
+
+/// The gap between an Arabic word and its pronunciation: the Quran font's low marks hang below its line.
+double pronunciationGap(double arabicSize) => arabicSize * 0.54;
 
 /// One word of the Quran. It listens only to its own [WordVisual], so a recitation event repaints the few words it
 /// touches. The word is its own widget so Arabic shaping stays right (words never join across spaces) and each can
@@ -22,6 +30,7 @@ class WordView extends StatefulWidget {
     required this.index,
     required this.text,
     required this.fontSize,
+    this.pronunciation,
     this.onTap,
   });
 
@@ -29,6 +38,9 @@ class WordView extends StatefulWidget {
   final int index;
   final String text;
   final double fontSize;
+
+  /// How the word is said, written under it; null when not shown.
+  final String? pronunciation;
   final void Function(int index)? onTap;
 
   @override
@@ -165,11 +177,43 @@ class _WordViewState extends State<WordView> with TickerProviderStateMixin {
       );
     }
 
+    final said = widget.pronunciation;
+    if (said != null) {
+      text = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          text,
+          SizedBox(height: pronunciationGap(widget.fontSize)),
+          // Hidden with its word in hifz mode, or it would give the word away.
+          AnimatedOpacity(
+            duration: context.motion(const Duration(milliseconds: 380)),
+            opacity: hiddenNow ? 0 : 1,
+            child: ExcludeSemantics(
+              child: Text(
+                said,
+                textDirection: TextDirection.ltr,
+                softWrap: false,
+                style: pronunciationStyle(
+                  widget.fontSize,
+                  v.current || inkColor == wc.rose ? inkColor : inkColor.withValues(alpha: inkColor.a * 0.72),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     Widget decorated = AnimatedContainer(
       duration: context.motion(const Duration(milliseconds: 320)),
       curve: Curves.easeOutCubic,
       margin: const EdgeInsets.symmetric(horizontal: 1.5, vertical: 2),
-      padding: EdgeInsets.symmetric(horizontal: widget.fontSize * 0.12, vertical: widget.fontSize * 0.28),
+      padding: EdgeInsets.fromLTRB(
+        widget.fontSize * 0.12,
+        widget.fontSize * 0.28,
+        widget.fontSize * 0.12,
+        widget.fontSize * (said == null ? 0.28 : 0.2),
+      ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         color: v.current
@@ -280,6 +324,7 @@ class ChunkView extends StatelessWidget {
     required this.controller,
     required this.chunk,
     required this.fontSize,
+    this.pronunciation,
     this.anchorAyah,
     this.anchorKey,
     this.onWordTap,
@@ -289,6 +334,9 @@ class ChunkView extends StatelessWidget {
   final ReaderController controller;
   final Chunk chunk;
   final double fontSize;
+
+  /// Written under each word when given.
+  final PronunciationText? pronunciation;
 
   /// The ayah whose first word carries [anchorKey], so the view can scroll to it.
   final int? anchorAyah;
@@ -302,6 +350,7 @@ class ChunkView extends StatelessWidget {
     final children = <Widget>[];
     for (var a = chunk.fromAyah; a <= chunk.toAyah; a++) {
       final words = controller.quran.ayahWords(layout.surah, a);
+      final said = pronunciation?.ayahWords(layout.surah, a);
       for (var w = 0; w < words.length; w++) {
         final i = layout.ayahStarts[a - 1] + w;
         children.add(
@@ -311,6 +360,7 @@ class ChunkView extends StatelessWidget {
             index: i,
             text: words[w],
             fontSize: fontSize,
+            pronunciation: said?[w],
             onTap: onWordTap,
           ),
         );

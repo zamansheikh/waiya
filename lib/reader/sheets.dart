@@ -251,7 +251,7 @@ String mistakeBody(MistakeUpdate m) {
   };
 }
 
-void showMistakeSheet(BuildContext context, MistakeUpdate m, String word) {
+void showMistakeSheet(BuildContext context, MistakeUpdate m, String word, {String? pronunciation}) {
   final wc = context.wc;
   final confirmed = m.state == MistakeState.confirmed;
   final color = confirmed ? wc.rose : wc.amber;
@@ -278,12 +278,18 @@ void showMistakeSheet(BuildContext context, MistakeUpdate m, String word) {
                   ),
                 ),
                 const Spacer(),
-                Directionality(
-                  textDirection: TextDirection.rtl,
-                  child: Text(
-                    word,
-                    style: TextStyle(fontFamily: quranFont, fontSize: 34, color: wc.ink),
-                  ),
+                Column(
+                  children: [
+                    Directionality(
+                      textDirection: TextDirection.rtl,
+                      child: Text(
+                        word,
+                        style: TextStyle(fontFamily: quranFont, fontSize: 34, color: wc.ink),
+                      ),
+                    ),
+                    if (pronunciation != null)
+                      Text(pronunciation, style: TextStyle(fontSize: 15, color: wc.ink.withValues(alpha: 0.7))),
+                  ],
                 ),
               ],
             ),

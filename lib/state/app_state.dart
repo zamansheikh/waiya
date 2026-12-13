@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:waiya/engine/ayah_audio.dart';
+import 'package:waiya/data/pronunciation.dart';
 import 'package:waiya/data/quran.dart';
 import 'package:waiya/engine/recitation.dart';
 
@@ -21,6 +22,8 @@ class AppSettings extends ChangeNotifier {
     hifzDefault = _prefs?.getBool('hifzDefault') ?? false;
     modelTier = ModelTier.values.byName(_prefs?.getString('tier') ?? 'lite');
     reciterId = reciterById(_prefs?.getString('reciter') ?? defaultReciterId).id;
+    pronunciation = Pronunciation.values.byName(_prefs?.getString('pronunciation') ?? 'off');
+    developer = _prefs?.getBool('developer') ?? false;
     final s = _prefs?.getInt('lastSurah');
     final a = _prefs?.getInt('lastAyah');
     if (s != null && a != null) last.value = LastPosition(s, a);
@@ -40,6 +43,13 @@ class AppSettings extends ChangeNotifier {
   /// Whose recitation plays when you listen to an ayah ([reciters]).
   late String reciterId;
 
+  /// The script the pronunciation under each word is written in, if shown.
+  late Pronunciation pronunciation;
+
+  /// Settings > Developer was unlocked in a release build (seven taps on the version in About). Debug builds always
+  /// show it.
+  late bool developer;
+
   /// Where the reader left off; its own notifier, so reading doesn't rebuild the app on every ayah.
   final ValueNotifier<LastPosition?> last = ValueNotifier(null);
 
@@ -58,6 +68,8 @@ class AppSettings extends ChangeNotifier {
     hifzDefault = false;
     modelTier = ModelTier.lite;
     reciterId = defaultReciterId;
+    pronunciation = Pronunciation.off;
+    developer = false;
   }
 
   void setThemeMode(ThemeMode m) {
@@ -81,6 +93,18 @@ class AppSettings extends ChangeNotifier {
   void setModelTier(ModelTier t) {
     modelTier = t;
     _prefs?.setString('tier', t.name);
+    notifyListeners();
+  }
+
+  void setPronunciation(Pronunciation p) {
+    pronunciation = p;
+    _prefs?.setString('pronunciation', p.name);
+    notifyListeners();
+  }
+
+  void setDeveloper(bool v) {
+    developer = v;
+    _prefs?.setBool('developer', v);
     notifyListeners();
   }
 

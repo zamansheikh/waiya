@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:waiya/state/app_state.dart';
 import 'package:waiya/theme/theme.dart';
+import 'package:waiya/version.dart';
 import 'package:waiya/widgets/logo.dart';
 
 class _Credit {
@@ -21,6 +23,12 @@ const _credits = [
     'Tilawa by yazinsai · MIT',
     'Waiya follows your recitation with a Rust port of the Tilawa engine (@tilawa/core, github.com/yazinsai/tilawa), '
         'Copyright (c) 2026 yazinsai, under the MIT License.',
+  ),
+  _Credit(
+    'Pronunciation',
+    'From Tilawa\'s reference · MIT',
+    'The English and Bangla pronunciation under each word is spelled by Waiya from the phonemes in Tilawa\'s Quran '
+        'reference (made with quran-transcript, MIT). It is a help for reading, not part of the Quran\'s text.',
   ),
   _Credit(
     'Ayah recitations',
@@ -127,8 +135,8 @@ class AboutPage extends StatelessWidget {
           Center(
             child: Text('Waiya', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
           ),
-          Center(child: Text('Version 1.0.0', style: theme.textTheme.bodySmall)),
-          const SizedBox(height: 24),
+          const Center(child: VersionLabel()),
+          const SizedBox(height: 14),
           Text(
             'Waiya is a hifz companion. It listens to your recitation, follows you word by word through the Quran, '
             'and flags the mistakes a teacher would: a wrong word, a missed word, a skipped passage.',
@@ -149,4 +157,48 @@ class AboutPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The app's version. Seven taps unlock Settings > Developer in a release build, as Android's build number does for its
+/// developer options; the last few say how many are left.
+class VersionLabel extends StatefulWidget {
+  const VersionLabel({super.key});
+
+  static const tapsToUnlock = 7;
+
+  @override
+  State<VersionLabel> createState() => _VersionLabelState();
+}
+
+class _VersionLabelState extends State<VersionLabel> {
+  int _taps = 0;
+
+  void _tap() {
+    final settings = AppScope.of(context).settings;
+    final String message;
+    if (settings.developer) {
+      message = 'Developer is already on. It is in Settings.';
+    } else {
+      final left = VersionLabel.tapsToUnlock - ++_taps;
+      if (left > 4) return;
+      if (left == 0) settings.setDeveloper(true);
+      message = left == 0
+          ? 'Developer is on. It is now in Settings.'
+          : 'You are $left ${left == 1 ? 'tap' : 'taps'} away from Developer.';
+    }
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message), duration: const Duration(milliseconds: 1600)));
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    key: const Key('version'),
+    behavior: HitTestBehavior.opaque,
+    onTap: _tap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+      child: Text('Version $appVersion', style: Theme.of(context).textTheme.bodySmall),
+    ),
+  );
 }
