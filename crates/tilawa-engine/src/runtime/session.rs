@@ -4,12 +4,13 @@
 use std::sync::Arc;
 
 use crate::engine::checker::{create_checker, Checker, CheckerOptions, CheckerPolicy, DeclaredPassage};
-use crate::engine::events::{CapabilityEvent, CheckerEvent, EngineEvent, WordRef, EVENT_SCHEMA_VERSION};
+use crate::engine::events::{CapabilityEvent, CheckerEvent, EngineEvent, PositionEvent, WordRef, EVENT_SCHEMA_VERSION};
 use crate::engine::evidence::{DecodedPhoneme, PhonemeEvidence, TopKPosteriors};
 use crate::engine::multihead::HeadsBuffer;
 use crate::engine::reference::{PhraseAsset, ReferenceIndex};
 use crate::engine::tracker::{create_tracker, tracker_input, Tracker, TrackerMode, TrackerOptions, TrackerPassage, TRACKER_ACQUIRE_MS};
 use crate::js;
+use crate::lookback::LookBack;
 use crate::runtime::capabilities::capabilities;
 use crate::runtime::listener::{Listener, ListenerOptions};
 use crate::runtime::model::{BackendError, InferenceBackend, ModelManifest};
@@ -256,6 +257,7 @@ impl Engine {
             cells: EvidenceGrid::new(policy.evidence_ms.unwrap_or(frame_ms)),
             record: o.record_evidence,
             recorded: Vec::new(),
+            lookback: LookBack::new(o.reference.clone()),
         }
     }
 }
@@ -272,10 +274,13 @@ pub struct Session {
     cells: EvidenceGrid,
     record: bool,
     recorded: Vec<PhonemeEvidence>,
+    /// Not upstream's: what was heard lately, to find the words said before the tracker found the place.
+    lookback: LookBack,
 }
 
 impl Session {
     fn step(&mut self, e: PhonemeEvidence) -> Result<Vec<EngineEvent>, EngineError> {
+        self.lookback.hear(&e);
         // Posteriors feed the checker's local-window check only; the tracker runs on the decode.
         let out = self.tracker.push(&tracker_input(&e)).map_err(|e| EngineError::Evidence(format!("{e:?}")))?;
         let checked = self.checker.push(&e, &out);
@@ -333,6 +338,12 @@ impl Session {
         let mut events = self.feed(rest)?;
         events.extend(self.finish());
         Ok(events)
+    }
+
+    /// Not upstream's: the first word the reciter is heard saying in the run `event` is in, which may be before the run's
+    /// own start (`observed[0].span.start`). Call it once for each position event, in order ([`LookBack::run_start`]).
+    pub fn heard_from(&mut self, event: &PositionEvent) -> Option<WordRef> {
+        self.lookback.run_start(event)
     }
 
     /// Confirmed errors, plus resolved ones when the policy counts self-corrections.

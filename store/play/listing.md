@@ -60,6 +60,12 @@ CREDITS
 Waiya follows your recitation with a port of the open-source Tilawa engine (MIT). The listening model is Tilawa's v3 model (CC BY 4.0). The Quran text is from the Tanzil Project. The recitations you can listen to are from EveryAyah.com. The full credits are in the app.
 ```
 
+## Release notes for 1.1.1 (500 characters at most)
+
+```
+Fixed: every word you recite now lights up, also when you recite a surah other than the one on the page. When you move to another place in the middle of a recitation, the words you began with light up too, not only those after Waiya found the place. In long recitations no word in between stays dark, and a wrong first guess no longer leaves words lit.
+```
+
 ## Release notes for 1.1.0 (500 characters at most)
 
 ```

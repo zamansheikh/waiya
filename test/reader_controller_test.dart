@@ -4,14 +4,15 @@ import 'package:waiya/engine/fake_engine.dart';
 import 'package:waiya/engine/recitation.dart';
 import 'package:waiya/reader/reader_controller.dart';
 
-PositionUpdate pos(int s, int a, int w, {int t = 0, WordRef? span, List<WordRef> withdrawn = const []}) =>
-    PositionUpdate(
-      timeMs: t,
-      state: TrackerState.locked,
-      word: WordRef(s, a, w),
-      spanStart: span,
-      withdrawn: withdrawn,
-    );
+PositionUpdate pos(
+  int s,
+  int a,
+  int w, {
+  int t = 0,
+  WordRef? span,
+  List<WordRef> withdrawn = const [],
+  TrackerState state = TrackerState.locked,
+}) => PositionUpdate(timeMs: t, state: state, word: WordRef(s, a, w), spanStart: span, withdrawn: withdrawn);
 
 MistakeUpdate mistake(String id, MistakeState state, MistakeKind kind, WordRef at, {bool due = false}) =>
     MistakeUpdate(timeMs: 0, id: id, state: state, kind: kind, location: at, due: due);
@@ -66,6 +67,75 @@ void main() {
     expect(v(1, 1).recited, isFalse);
     expect(v(1, 2).recited, isFalse);
     expect(v(1, 3).recited, isTrue);
+  });
+
+  test('a run lights every word from its start, however long it has grown', () {
+    final ctl = ReaderController(quran: quran, engine: FakeRecitationEngine(), surah: 2);
+    addTearDown(ctl.dispose);
+    WordVisual at(int ayah, int word) => ctl.visualOf(ctl.layout.index(ayah, word)).value;
+    const from = WordRef(2, 255, 1);
+    ctl.handle(pos(2, 255, 44, span: from));
+    expect(at(255, 1).recited, isTrue, reason: '43 words back');
+    // Word 45 had no event of its own: the engine wasn't sure of it.
+    ctl.handle(pos(2, 255, 46, span: from));
+    expect(at(255, 45).recited, isTrue);
+    expect(at(255, 47).recited, isFalse);
+    expect(at(254, 1).recited, isFalse);
+  });
+
+  test('a run that came in from the surah before lights this one from its top', () {
+    c.handle(pos(2, 1, 1, span: const WordRef(1, 6, 1)));
+    c.handle(pos(2, 2, 3, span: const WordRef(1, 6, 1)));
+    expect(c.surah, 2);
+    expect([for (var i = 0; i < 5; i++) c.visualOf(i).value.recited], [true, true, true, true, false]);
+  });
+
+  group('a guess', () {
+    const guess = TrackerState.ambiguous;
+
+    test('is shown, and taken down when the reciter turns out to be elsewhere', () {
+      c.phase.value = ReaderPhase.listening;
+      c.handle(pos(1, 1, 4, span: const WordRef(1, 1, 3), state: guess));
+      expect(v(1, 3).recited, isTrue);
+      expect(v(1, 4).current, isTrue);
+      c.handle(pos(1, 3, 2, span: const WordRef(1, 3, 1), state: guess));
+      expect(v(1, 3).recited, isFalse);
+      expect(v(1, 3).pending, isTrue);
+      expect(v(1, 4).current, isFalse);
+      expect(v(3, 1).recited, isTrue);
+      c.handle(pos(1, 5, 2, span: const WordRef(1, 5, 1)));
+      expect(v(3, 1).recited, isFalse);
+      expect(v(5, 1).recited, isTrue);
+      expect(c.recitedCount, 2);
+    });
+
+    test('that proves right stays', () {
+      c.handle(pos(1, 2, 2, span: const WordRef(1, 2, 1), state: guess));
+      c.handle(pos(1, 2, 3, span: const WordRef(1, 2, 1)));
+      c.handle(pos(1, 5, 1, span: const WordRef(1, 5, 1), state: guess));
+      c.handle(const PositionUpdate(timeMs: 0, state: TrackerState.lost));
+      expect([for (var w = 1; w <= 3; w++) v(2, w).recited], [true, true, true], reason: 'it was settled before');
+      expect(v(5, 1).recited, isFalse, reason: 'nothing fits: the guess goes');
+      expect(v(5, 1).current, isFalse);
+    });
+
+    test('never takes down a word that was already recited', () {
+      c.handle(pos(1, 2, 4, span: const WordRef(1, 2, 1)));
+      c.handle(pos(1, 2, 2, span: const WordRef(1, 2, 1), state: guess));
+      c.handle(pos(1, 6, 1, span: const WordRef(1, 6, 1)));
+      expect([for (var w = 1; w <= 4; w++) v(2, w).recited], [true, true, true, true]);
+    });
+
+    test('hides the words it uncovered in hifz mode', () {
+      c.setPassage(const Passage(1, 2, 7));
+      c.setHifz(true);
+      c.phase.value = ReaderPhase.listening;
+      c.handle(pos(1, 3, 1, span: const WordRef(1, 3, 1), state: guess));
+      expect(v(3, 1).hidden, isFalse);
+      c.handle(pos(1, 2, 1, span: const WordRef(1, 2, 1)));
+      expect(v(3, 1).hidden, isTrue);
+      expect(v(2, 1).hidden, isFalse);
+    });
   });
 
   test('a notifier only fires for the words an event touches', () {

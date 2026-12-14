@@ -71,8 +71,9 @@ class _WordViewState extends State<WordView> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(WordView old) {
     super.didUpdateWidget(old);
-    if (old.controller != widget.controller || old.index != widget.index) {
-      old.controller.visualOf(old.index).removeListener(_changed);
+    // Compare what the word listens to, not its index: every surah counts its words from 0, so the same index is another
+    // word, with another notifier, once the page shows another surah.
+    if (widget.controller.visualOf(widget.index) != _listenable) {
       _listenable.removeListener(_changed);
       _attach();
     }

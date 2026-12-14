@@ -4,7 +4,8 @@
 //!
 //! `run` does what parity/upstream-run.mjs does with upstream's engine: the whole session on a clip (or a replay of a
 //! run's recorded evidence), writing `{passage, evidence, returned, subscribed, mistakes}` for
-//! `node parity/compare-runs.mjs <golden> <out>`.
+//! `node parity/compare-runs.mjs <golden> <out>`, and `heardFrom`: for each position event, the first word the reciter was
+//! heard saying in its run (`tilawa_engine::lookback`, not upstream's).
 //!
 //! `evidence` runs the listener and the session's evidence grid on a clip and writes `{"evidence": [...cells]}`, the
 //! engine's input, to compare with upstream's (`node parity/compare-runs.mjs <golden> <out> --part evidence`).
@@ -113,10 +114,10 @@ fn evidence(args: &[String]) -> Result<()> {
 
 fn run_session(args: &[String]) -> Result<()> {
     use std::sync::Arc;
-    use tilawa_engine::engine::events::EngineEvent;
+    use tilawa_engine::engine::events::{EngineEvent, WordRef};
     use tilawa_engine::engine::evidence::PhonemeEvidence;
     use tilawa_engine::engine::reference::{load_reference_index, PhraseAsset, ReferenceAssetV3};
-    use tilawa_engine::runtime::session::{create_engine, EngineOptions, MemorizationPassage, SessionPolicy};
+    use tilawa_engine::runtime::session::{create_engine, EngineOptions, MemorizationPassage, Session, SessionPolicy};
     use tilawa_engine::runtime::wav::decode_wav;
     use tilawa_ort::SharedOrt;
 
@@ -156,19 +157,33 @@ fn run_session(args: &[String]) -> Result<()> {
     };
     let started = Instant::now();
     let mut returned: Vec<EngineEvent> = Vec::new();
+    // Per position event, the first word the reciter was heard saying in its run (the app's; upstream has no such thing).
+    let mut heard_from: Vec<Option<WordRef>> = Vec::new();
+    let mut take = |session: &mut Session, events: Vec<EngineEvent>| {
+        for e in &events {
+            if let EngineEvent::Position(p) = e {
+                heard_from.push(session.heard_from(p));
+            }
+        }
+        returned.extend(events);
+    };
     if input.ends_with(".json") {
         let run: serde_json::Value = serde_json::from_str(&fs::read_to_string(input)?)?;
         let cells: Vec<PhonemeEvidence> = serde_json::from_value(run["evidence"].clone())?;
         for e in &cells {
-            returned.extend(session.push_evidence(e)?);
+            let events = session.push_evidence(e)?;
+            take(&mut session, events);
         }
-        returned.extend(session.end_evidence()?);
+        let events = session.end_evidence()?;
+        take(&mut session, events);
     } else {
         let clip = decode_wav(&fs::read(input)?)?;
         for piece in clip.samples.chunks(chunk) {
-            returned.extend(session.push_audio(piece, clip.sample_rate)?);
+            let events = session.push_audio(piece, clip.sample_rate)?;
+            take(&mut session, events);
         }
-        returned.extend(session.end()?);
+        let events = session.end()?;
+        take(&mut session, events);
     }
     let elapsed = started.elapsed().as_secs_f64();
     let mut subscribed = vec![EngineEvent::Capabilities(session.capabilities.clone())];
@@ -178,6 +193,7 @@ fn run_session(args: &[String]) -> Result<()> {
         "passage": passage.map(|p| serde_json::json!({ "surah": p.surah, "fromAyah": p.from_ayah, "toAyah": p.to_ayah })),
         "evidence": session.evidence(),
         "returned": returned,
+        "heardFrom": heard_from,
         "subscribed": subscribed,
         "mistakes": mistakes.iter().cloned().map(EngineEvent::Checker).collect::<Vec<_>>(),
     });

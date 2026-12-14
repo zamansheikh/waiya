@@ -81,7 +81,8 @@ class PositionUpdate extends RecitationEvent {
   /// The word just recited (upstream `observed[0].word`); null while nothing fits.
   final WordRef? word;
 
-  /// Where the run that ends at [word] started (upstream `observed[0].span.start`).
+  /// Where the run that ends at [word] started: upstream's `observed[0].span.start`, or an earlier word the reciter was
+  /// heard saying before the engine found the place (crates/tilawa-engine/src/lookback.rs).
   final WordRef? spanStart;
 
   /// In a memorization session, the word the reciter should be on.

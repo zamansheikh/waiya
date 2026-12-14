@@ -47,6 +47,19 @@ word by word to the last word, and ended with 25 words recited and no mistakes (
 recited, which free recitation doesn't count as a mistake). `docs/screenshots/09-pixel6-following-live.png`,
 `10-pixel6-summary-live.png`.
 
+## Beside the port: the words said before the place was found
+
+When a reciter goes elsewhere in the middle of a session, the tracker's new run starts a word or more late, and the page
+left the words they began with dark. `crates/tilawa-engine/src/lookback.rs` is ours, not upstream's: it keeps the last
+phonemes heard and fits them backwards from the run's first word. It changes none of the engine's events (the parity check
+above still says 20 of 20); `rust/src/host.rs` moves only the run's start, in the copy the app gets, and `tilawa run`
+writes it as `heardFrom`.
+
+Measured on 14 December 2026 on 780 jumps cut from the 16 recorded ayahs, with and without room noise. In the 563 where the
+engine found the new place before the ayah ended, the first words stayed dark in 67 before (104 words) and in 15 after (15
+words), and no word that wasn't said was lit by it. On 720 generated jumps, with a learner's mispronunciations, it lit 8
+such words. What is left are words whose sounds the model misheard: they are not guessed.
+
 ## Known differences that don't show in the output
 
 From the agents' reports, none visible in any test:

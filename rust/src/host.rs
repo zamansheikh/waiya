@@ -58,13 +58,27 @@ pub(crate) fn load(model_dir: String, reference_path: String, threads: u32) -> R
 /// A recitation's session on the loaded engine.
 struct SessionCore(Session);
 
+impl SessionCore {
+    /// Each run from the first word the reciter was heard saying, not from where the tracker caught up with them.
+    fn from_the_first_word(&mut self, mut events: Vec<EngineEvent>) -> Vec<EngineEvent> {
+        for e in &mut events {
+            let EngineEvent::Position(p) = e else { continue };
+            let Some(from) = self.0.heard_from(p) else { continue };
+            p.observed[0].span.start = from;
+        }
+        events
+    }
+}
+
 impl Core for SessionCore {
     fn push(&mut self, samples: &[f32], rate: u32) -> Result<Vec<EngineEvent>> {
-        Ok(self.0.push_audio(samples, rate)?)
+        let events = self.0.push_audio(samples, rate)?;
+        Ok(self.from_the_first_word(events))
     }
 
     fn end(&mut self) -> Result<Vec<EngineEvent>> {
-        Ok(self.0.end()?)
+        let events = self.0.end()?;
+        Ok(self.from_the_first_word(events))
     }
 
     fn mistakes(&self) -> Vec<CheckerEvent> {

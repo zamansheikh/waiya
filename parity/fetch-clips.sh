@@ -23,3 +23,12 @@ clip fatiha-skip4-alafasy Alafasy_128kbps 001001 001002 001003 001005 001006 001
 clip kursi-alafasy Alafasy_128kbps 002255
 clip ikhlas-husary Husary_128kbps 112001 112002 112003 112004
 clip mulk1-5-skip3-husary Husary_128kbps 067001 067002 067004 067005
+# A reciter who goes elsewhere in the middle of a session: al-Fatiha 2, a short silence, then Ayat al-Kursi from its word 26
+# on (integration_test/engine_clip_test.dart: the words said before the engine finds the new place must light too).
+[ -f clips/jump-kursi26-alafasy.wav ] || {
+  ffmpeg -loglevel error -y -i clips/mp3/Alafasy_128kbps_001002.mp3 -i clips/kursi-alafasy.wav -filter_complex \
+    "[0]aresample=16000,aformat=channel_layouts=mono,apad=pad_dur=0.7[a];\
+[1]atrim=24.41,asetpts=N/SR/TB,afade=in:d=0.025[b];[a][b]concat=n=2:v=0:a=1" \
+    -ac 1 -ar 16000 -sample_fmt s16 clips/jump-kursi26-alafasy.wav
+  echo clips/jump-kursi26-alafasy.wav
+}

@@ -50,7 +50,8 @@ class EngineEventDto {
   /// position: `acquiring`, `locked`, `ambiguous` or `lost`.
   final String? trackerState;
 
-  /// position: the word just recited (`observed[0].word`), and where its run started (`observed[0].span.start`).
+  /// position: the word just recited (`observed[0].word`), and where its run started (`observed[0].span.start`, or an
+  /// earlier word the reciter was heard saying before the engine found the place).
   final WordDto? word;
   final WordDto? spanStart;
 

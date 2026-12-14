@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:waiya/data/quran.dart';
 import 'package:waiya/engine/recitation.dart';
 import 'package:waiya/reader/reader_screen.dart';
+import 'package:waiya/reader/word_view.dart';
 import 'package:waiya/state/app_state.dart';
 import 'package:waiya/theme/theme.dart';
 
@@ -124,4 +125,58 @@ void main() {
       expect(r!.bottom, lessThan(button.top - 40), reason: 'last word at ${r.bottom}, button at ${button.top}');
     });
   }
+
+  /// The ayah's words as drawn: X recited (solid ink), - still to come (muted), ? not built.
+  String drawn(WidgetTester tester, int surah, int ayah) {
+    var i = [for (var a = 1; a < ayah; a++) quran.ayahWords(surah, a).length].fold(0, (a, b) => a + b);
+    return [
+      for (final _ in quran.ayahWords(surah, ayah))
+        () {
+          final at = i++;
+          final word = find.byWidgetPredicate((x) => x is WordView && x.index == at);
+          if (word.evaluate().isEmpty) return '?';
+          final ink = find.descendant(of: word, matching: find.byType(AnimatedDefaultTextStyle)).first;
+          final muted = tester.element(word).wc.inkMuted;
+          return tester.widget<AnimatedDefaultTextStyle>(ink).style.color == muted ? '-' : 'X';
+        }(),
+    ].join();
+  }
+
+  /// Recites al-Mulk 1 to 3 word by word.
+  Future<void> reciteMulk(WidgetTester tester, _ScriptedEngine engine) async {
+    for (var a = 1; a <= 3; a++) {
+      for (var w = 1; w <= quran.ayahWords(67, a).length; w++) {
+        engine.events.add(
+          PositionUpdate(
+            timeMs: 0,
+            state: TrackerState.locked,
+            word: WordRef(67, a, w),
+            spanStart: const WordRef(67, 1, 1),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  // Every surah counts its words from 0: the page used to keep the old surah's word widgets, deaf to the new one's words,
+  // and only the first word of each ayah lit.
+  for (final open in [1, 2, 18, 36, 67]) {
+    testWidgets('every word lights when al-Mulk is recited with surah $open on the page', (tester) async {
+      final engine = await openReciting(tester, open);
+      await reciteMulk(tester, engine);
+      expect([for (var a = 1; a <= 3; a++) drawn(tester, 67, a)], ['X' * 9, 'X' * 11, 'X' * 18]);
+      expect(drawn(tester, 67, 4), matches(r'^[-?]+$'));
+    });
+  }
+
+  testWidgets('every word lights after a wrong first guess turned the page to another surah and back', (tester) async {
+    final engine = await openReciting(tester, 67);
+    engine.events.add(const PositionUpdate(timeMs: 0, state: TrackerState.ambiguous, word: WordRef(2, 5, 1)));
+    await tester.pump(const Duration(milliseconds: 600));
+    await reciteMulk(tester, engine);
+    expect([for (var a = 1; a <= 3; a++) drawn(tester, 67, a)], ['X' * 9, 'X' * 11, 'X' * 18]);
+  });
 }

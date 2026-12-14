@@ -67,6 +67,35 @@ void main() {
       'skipped_passage@1:4:1',
     ]);
   }, timeout: const Timeout(Duration(minutes: 10)));
+
+  // Al-Fatiha 2, then Ayat al-Kursi from its word 26 on. The engine finds the new place a word or two late, and the run must
+  // still start at the word the reciter started on (crates/tilawa-engine/src/lookback.rs).
+  testWidgets('A jump to the middle of an ayah, from its first word', (tester) async {
+    final host = const String.fromEnvironment('CLIP_HOST', defaultValue: '') != ''
+        ? const String.fromEnvironment('CLIP_HOST')
+        : (Platform.isAndroid ? '10.0.2.2' : '127.0.0.1');
+    final pcm = _pcm16Of(await _download('http://$host:8765/jump-kursi26-alafasy.wav'));
+    final recitation = await rust.startRecitation();
+    final events = <rust.EngineEventDto>[];
+    final done = Completer<void>();
+    recitation.events().listen(events.add, onDone: done.complete);
+    for (var i = 0; i < pcm.length; i += 3200) {
+      recitation.pushPcm16(bytes: pcm.sublist(i, i + 3200 > pcm.length ? pcm.length : i + 3200), sampleRate: 16000);
+    }
+    await recitation.finish();
+    await done.future.timeout(const Duration(seconds: 10));
+
+    final after = events
+        .where((e) => e.kind == 'position' && e.trackerState == 'locked' && e.word!.ayah == 255)
+        .toList();
+    // ignore: avoid_print
+    print(
+      'JUMP ${Platform.operatingSystem}: found at word ${after.first.word!.word}; run from word ${after.first.spanStart!.word}; last ${after.last.word!.word}',
+    );
+    expect(after.first.word!.word, greaterThan(26), reason: 'the clip no longer tests anything');
+    expect(after.map((e) => (e.spanStart!.surah, e.spanStart!.ayah, e.spanStart!.word)).toSet(), {(2, 255, 26)});
+    expect(after.last.word!.word, 50);
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }
 
 Future<Uint8List> _download(String url) async {

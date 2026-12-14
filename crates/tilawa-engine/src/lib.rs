@@ -5,10 +5,12 @@
 //!
 //! The port is a faithful translation of upstream's TypeScript (vendored in `upstream/tilawa-core-2.2.0/`), checked
 //! against upstream's own output (`docs/PORTING.md`). [`js`] holds the JavaScript semantics the translation keeps.
+//! [`lookback`] is this port's own: it reads the engine's events and changes none of them.
 
 pub mod bench;
 pub mod engine;
 pub mod js;
+pub mod lookback;
 pub mod runtime;
 
 /// This port's version.

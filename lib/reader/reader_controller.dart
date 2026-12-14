@@ -165,6 +165,10 @@ class ReaderController extends ChangeNotifier {
   bool get sessionActive => phase.value == ReaderPhase.listening || phase.value == ReaderPhase.starting;
 
   final Set<int> _recited = {};
+
+  /// The words of [_recited] lit while the place was still a guess (not `locked`): taken down again if the reciter turns
+  /// out to be elsewhere.
+  final Set<int> _guessed = {};
   int? _current;
   int? _lastIdx;
   final Map<int, MarkKind> _marks = {};
@@ -273,6 +277,7 @@ class ReaderController extends ChangeNotifier {
     _layout = SurahLayout(quran, s);
     _notifiers.clear();
     _recited.clear();
+    _guessed.clear();
     _marks.clear();
     _shown.clear();
     _ranges.clear();
@@ -285,6 +290,7 @@ class ReaderController extends ChangeNotifier {
 
   void _clearProgress() {
     _recited.clear();
+    _guessed.clear();
     _marks.clear();
     _shown.clear();
     _ranges.clear();
@@ -361,20 +367,30 @@ class ReaderController extends ChangeNotifier {
       if (i != null && _recited.remove(i)) _refresh(i);
     }
     final word = p.word;
-    if (word == null) return;
+    if (word == null) {
+      if (p.state != TrackerState.locked) _dropGuesses();
+      return;
+    }
     if (word.surah != surah) {
-      if (_passage != null) return;
+      if (_passage != null) return _dropGuesses();
       showSurah(word.surah, focusAyah: word.ayah);
     }
     final idx = _layout.indexOf(word);
     if (idx == null) return;
-    final from = p.spanStart == null ? idx : (_layout.indexOf(p.spanStart!) ?? idx);
-    final start = (from <= idx && idx - from < 40) ? from : idx;
+    final start = _runStart(p.spanStart, idx);
+    _dropGuesses(keepFrom: start, keepTo: idx);
+    final locked = p.state == TrackerState.locked;
+    if (locked) _guessed.clear();
     final old = _current;
     _current = idx;
     _lastIdx = idx;
+    // Every word of the run, not just the last: one the engine wasn't sure of has no event of its own.
     for (var i = start; i <= idx; i++) {
-      _recited.add(i);
+      if (_recited.add(i)) {
+        if (!locked) _guessed.add(i);
+      } else if (i != idx) {
+        continue;
+      }
       _refresh(i);
     }
     if (old != null && old != idx) _refresh(old);
@@ -387,6 +403,24 @@ class ReaderController extends ChangeNotifier {
       }
     }
     onPlace?.call(word);
+  }
+
+  /// Where the run that ends at [idx] starts on this page: one that came in from an earlier surah starts at the top.
+  int _runStart(WordRef? from, int idx) {
+    if (from == null) return idx;
+    if (from.surah < surah) return 0;
+    final i = _layout.indexOf(from);
+    return i == null || i > idx ? idx : i;
+  }
+
+  /// Takes down the guessed words outside [keepFrom]..[keepTo] (all of them without a range).
+  void _dropGuesses({int keepFrom = 0, int keepTo = -1}) {
+    for (final i in _guessed.where((i) => i < keepFrom || i > keepTo).toList()) {
+      _guessed.remove(i);
+      _recited.remove(i);
+      if (_current == i) _current = null;
+      _refresh(i);
+    }
   }
 
   void _onMistake(MistakeUpdate m) {

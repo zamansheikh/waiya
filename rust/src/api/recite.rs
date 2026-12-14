@@ -38,7 +38,8 @@ pub struct EngineEventDto {
     pub time_ms: f64,
     /// position: `acquiring`, `locked`, `ambiguous` or `lost`.
     pub tracker_state: Option<String>,
-    /// position: the word just recited (`observed[0].word`), and where its run started (`observed[0].span.start`).
+    /// position: the word just recited (`observed[0].word`), and where its run started (`observed[0].span.start`, or an
+    /// earlier word the reciter was heard saying before the engine found the place).
     pub word: Option<WordDto>,
     pub span_start: Option<WordDto>,
     /// position, memorization: the word the reciter should be on.

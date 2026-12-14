@@ -46,6 +46,14 @@ github.com/yazinsai/tilawa). Read `README.md` and `docs/PLAN.md` first; this fil
 - Developer is in Settings only in debug builds, or after seven taps on the version in About. `lib/version.dart` repeats
   the version in `pubspec.yaml`; a test keeps them the same.
 
+## Highlighting
+
+- Every surah counts its words from 0 (`SurahLayout`), so a word widget must compare what it listens to, not its index, to
+  know the page changed (`_WordViewState.didUpdateWidget`). `test/reader_follow_test.dart` recites one surah with another
+  on the page.
+- `crates/tilawa-engine/src/lookback.rs` is the one engine module that is not a port (`docs/PORT.md`, "Beside the port").
+  Keep such additions out of the engine's events, or the parity check stops meaning anything.
+
 ## Names
 
 - The app is Waiya: `com.silifton.waiya` on both platforms, Dart package `waiya`, bridge crate `rust_lib_waiya`.
