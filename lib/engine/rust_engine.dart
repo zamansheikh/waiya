@@ -128,7 +128,7 @@ class _RustSession implements RecitationSession {
     _engine = _recitation.events().listen(
       (e) {
         final event = _map(e);
-        if (event is PositionUpdate && event.word != null) _lastWord = event.word;
+        if (event is PositionUpdate && event.word != null && event.state == TrackerState.locked) _lastWord = event.word;
         if (event != null && !_events.isClosed) _events.add(event);
       },
       onDone: () => _engineDone.isCompleted ? null : _engineDone.complete(),
@@ -206,6 +206,7 @@ RecitationEvent? _map(rust.EngineEventDto e) {
         },
         word: _word(e.word),
         spanStart: _word(e.spanStart),
+        places: [for (final p in e.places) (start: _word(p.start)!, word: _word(p.word)!)],
         expected: _word(e.expected),
         confidence: e.confidence,
         withdrawn: e.withdrawn.map((w) => WordRef(w.surah, w.ayah, w.word)).toList(),

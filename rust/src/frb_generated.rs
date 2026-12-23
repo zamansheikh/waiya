@@ -851,6 +851,7 @@ impl SseDecode for crate::api::recite::EngineEventDto {
         let mut var_trackerState = <Option<String>>::sse_decode(deserializer);
         let mut var_word = <Option<crate::api::recite::WordDto>>::sse_decode(deserializer);
         let mut var_spanStart = <Option<crate::api::recite::WordDto>>::sse_decode(deserializer);
+        let mut var_places = <Vec<crate::api::recite::PlaceDto>>::sse_decode(deserializer);
         let mut var_expected = <Option<crate::api::recite::WordDto>>::sse_decode(deserializer);
         let mut var_confidence = <f64>::sse_decode(deserializer);
         let mut var_withdrawn = <Vec<crate::api::recite::WordDto>>::sse_decode(deserializer);
@@ -867,6 +868,7 @@ impl SseDecode for crate::api::recite::EngineEventDto {
             tracker_state: var_trackerState,
             word: var_word,
             span_start: var_spanStart,
+            places: var_places,
             expected: var_expected,
             confidence: var_confidence,
             withdrawn: var_withdrawn,
@@ -911,6 +913,18 @@ impl SseDecode for Vec<crate::api::recite::EngineEventDto> {
             ans_.push(<crate::api::recite::EngineEventDto>::sse_decode(
                 deserializer,
             ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::recite::PlaceDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::recite::PlaceDto>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -1028,6 +1042,18 @@ impl SseDecode for crate::api::recite::PassageDto {
             surah: var_surah,
             from_ayah: var_fromAyah,
             to_ayah: var_toAyah,
+        };
+    }
+}
+
+impl SseDecode for crate::api::recite::PlaceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_start = <crate::api::recite::WordDto>::sse_decode(deserializer);
+        let mut var_word = <crate::api::recite::WordDto>::sse_decode(deserializer);
+        return crate::api::recite::PlaceDto {
+            start: var_start,
+            word: var_word,
         };
     }
 }
@@ -1244,6 +1270,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::recite::EngineEventDto {
             self.tracker_state.into_into_dart().into_dart(),
             self.word.into_into_dart().into_dart(),
             self.span_start.into_into_dart().into_dart(),
+            self.places.into_into_dart().into_dart(),
             self.expected.into_into_dart().into_dart(),
             self.confidence.into_into_dart().into_dart(),
             self.withdrawn.into_into_dart().into_dart(),
@@ -1353,6 +1380,24 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::recite::PassageDto>
     for crate::api::recite::PassageDto
 {
     fn into_into_dart(self) -> crate::api::recite::PassageDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::recite::PlaceDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.start.into_into_dart().into_dart(),
+            self.word.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::recite::PlaceDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::recite::PlaceDto>
+    for crate::api::recite::PlaceDto
+{
+    fn into_into_dart(self) -> crate::api::recite::PlaceDto {
         self
     }
 }
@@ -1499,6 +1544,7 @@ impl SseEncode for crate::api::recite::EngineEventDto {
         <Option<String>>::sse_encode(self.tracker_state, serializer);
         <Option<crate::api::recite::WordDto>>::sse_encode(self.word, serializer);
         <Option<crate::api::recite::WordDto>>::sse_encode(self.span_start, serializer);
+        <Vec<crate::api::recite::PlaceDto>>::sse_encode(self.places, serializer);
         <Option<crate::api::recite::WordDto>>::sse_encode(self.expected, serializer);
         <f64>::sse_encode(self.confidence, serializer);
         <Vec<crate::api::recite::WordDto>>::sse_encode(self.withdrawn, serializer);
@@ -1534,6 +1580,16 @@ impl SseEncode for Vec<crate::api::recite::EngineEventDto> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::recite::EngineEventDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::recite::PlaceDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::recite::PlaceDto>::sse_encode(item, serializer);
         }
     }
 }
@@ -1624,6 +1680,14 @@ impl SseEncode for crate::api::recite::PassageDto {
         <u16>::sse_encode(self.surah, serializer);
         <u16>::sse_encode(self.from_ayah, serializer);
         <u16>::sse_encode(self.to_ayah, serializer);
+    }
+}
+
+impl SseEncode for crate::api::recite::PlaceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::recite::WordDto>::sse_encode(self.start, serializer);
+        <crate::api::recite::WordDto>::sse_encode(self.word, serializer);
     }
 }
 

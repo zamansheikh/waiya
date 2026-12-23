@@ -172,9 +172,118 @@ void main() {
     });
   }
 
-  testWidgets('every word lights after a wrong first guess turned the page to another surah and back', (tester) async {
+  testWidgets('while many surahs fit, the page holds still; then it turns once, to the right place', (tester) async {
+    final engine = await openReciting(tester, 36);
+    final top = rectOf(tester, const WordRef(36, 2, 1));
+    expect(top, isNotNull);
+    for (final s in [1, 2, 4, 44, 2]) {
+      engine.events.add(
+        PositionUpdate(
+          timeMs: 0,
+          state: TrackerState.ambiguous,
+          word: WordRef(s, 5, 2),
+          spanStart: WordRef(s, 5, 1),
+          places: [
+            for (final x in [s, 7, 97]) (start: WordRef(x, 5, 1), word: WordRef(x, 5, 2)),
+          ],
+        ),
+      );
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('Ya-Sin'), findsWidgets);
+        expect(rectOf(tester, const WordRef(36, 2, 1)), top);
+        expect(find.byKey(const Key('leaving-page')), findsNothing);
+      }
+    }
+    expect(find.text('Several places match, keep reciting'), findsOneWidget);
+
+    const at = WordRef(2, 255, 20);
+    engine.events.add(
+      const PositionUpdate(timeMs: 0, state: TrackerState.locked, word: at, spanStart: WordRef(2, 255, 14)),
+    );
+    // Once the new page shows at all, the word is where it stays.
+    Rect? landed;
+    for (var i = 0; i < 80; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final page = find.ancestor(of: find.byType(CustomScrollView), matching: find.byType(FadeTransition)).first;
+      if (i < 3 || tester.widget<FadeTransition>(page).opacity.value == 0) continue;
+      final r = rectOf(tester, at);
+      expect(r, isNotNull, reason: 'frame $i');
+      landed ??= r;
+      expect((r!.top - landed!.top).abs(), lessThan(1), reason: 'moved after it was shown, frame $i');
+    }
+    expect(landed, isNotNull);
+    expect(find.byKey(const Key('leaving-page')), findsNothing, reason: 'the picture is let go');
+    expect(drawn(tester, 2, 255).substring(12, 21), '-XXXXXXX-');
+  });
+
+  testWidgets('going far into a long surah builds only the words around the place', (tester) async {
+    final engine = await openReciting(tester, 36);
+    final built = <int>{};
+    engine.events.add(const PositionUpdate(timeMs: 0, state: TrackerState.locked, word: WordRef(2, 255, 1)));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      built.addAll(find.byType(WordView, skipOffstage: false).evaluate().map((e) => (e.widget as WordView).index));
+    }
+    expect(rectOf(tester, const WordRef(2, 255, 1)), isNotNull);
+    expect(built.length, lessThan(900), reason: 'al-Baqarah has over 6,000 words');
+  });
+
+  for (final (ayah, word) in [(286, 40), (284, 1), (280, 3)]) {
+    testWidgets('turning to 2:$ayah, near the end, leaves no empty stretch below the last line', (tester) async {
+      final engine = await openReciting(tester, 36);
+      await reciterAt(tester, engine, WordRef(2, ayah, word));
+      expect(rectOf(tester, WordRef(2, ayah, word)), isNotNull);
+      final pos = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      for (var i = 0; i < 12; i++) {
+        pos.jumpTo(pos.maxScrollExtent); // An estimate until the last lines are laid out.
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final last = rectOf(tester, WordRef(2, 286, quran.ayahWords(2, 286).length));
+      final gap = tester.getRect(find.bySemanticsLabel('Stop reciting')).top - 40 - last!.bottom;
+      expect(gap, inInclusiveRange(0, 100));
+    });
+  }
+
+  testWidgets('the last ayah of a surah opened at its top is followed to its last word', (tester) async {
+    final engine = await openReciting(tester, 5);
+    for (final w in [1, 6, 11]) {
+      await reciterAt(tester, engine, WordRef(5, 120, w));
+      expect(rectOf(tester, WordRef(5, 120, w)), isNotNull, reason: 'word $w');
+    }
+  });
+
+  testWidgets('from the middle of a long surah, the page scrolls up to its banner', (tester) async {
+    final engine = await openReciting(tester, 2);
+    await reciterAt(tester, engine, const WordRef(2, 20, 1));
+    for (var i = 0; i < 30 && rectOf(tester, const WordRef(2, 1, 1)) == null; i++) {
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 500));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    expect(rectOf(tester, const WordRef(2, 1, 1)), isNotNull);
+    expect(find.text('Medinan · 286 ayahs'), findsOneWidget);
+  });
+
+  testWidgets('a place far down the same surah is turned to, and following goes on from there', (tester) async {
+    final engine = await openReciting(tester, 2);
+    await reciterAt(tester, engine, const WordRef(2, 2, 1));
+    await reciterAt(tester, engine, const WordRef(2, 200, 1));
+    expect(rectOf(tester, const WordRef(2, 200, 1)), isNotNull);
+    for (var a = 201; a <= 204; a++) {
+      for (var w = 1; w <= quran.ayahWords(2, a).length; w += 3) {
+        engine.events.add(PositionUpdate(timeMs: 0, state: TrackerState.locked, word: WordRef(2, a, w)));
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(rectOf(tester, WordRef(2, a, w)), isNotNull, reason: '2:$a:$w');
+        expect(find.byKey(const Key('leaving-page')), findsNothing, reason: 'the next line is not a page turn');
+      }
+    }
+  });
+
+  testWidgets('every word lights after a settled place in another surah turned the page and back', (tester) async {
     final engine = await openReciting(tester, 67);
-    engine.events.add(const PositionUpdate(timeMs: 0, state: TrackerState.ambiguous, word: WordRef(2, 5, 1)));
+    engine.events.add(const PositionUpdate(timeMs: 0, state: TrackerState.locked, word: WordRef(2, 5, 1)));
     await tester.pump(const Duration(milliseconds: 600));
     await reciteMulk(tester, engine);
     expect([for (var a = 1; a <= 3; a++) drawn(tester, 67, a)], ['X' * 9, 'X' * 11, 'X' * 18]);

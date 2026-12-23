@@ -21,6 +21,13 @@ pub struct WordDto {
     pub word: u16,
 }
 
+/// A place that fits what was heard: the run's first word and its last.
+#[derive(Debug, Clone, Copy)]
+pub struct PlaceDto {
+    pub start: WordDto,
+    pub word: WordDto,
+}
+
 /// A memorization passage.
 #[derive(Debug, Clone, Copy)]
 pub struct PassageDto {
@@ -42,6 +49,8 @@ pub struct EngineEventDto {
     /// earlier word the reciter was heard saying before the engine found the place).
     pub word: Option<WordDto>,
     pub span_start: Option<WordDto>,
+    /// position: every place that still fits, best first, while there are several (`ambiguous`); else empty.
+    pub places: Vec<PlaceDto>,
     /// position, memorization: the word the reciter should be on.
     pub expected: Option<WordDto>,
     /// position: `observed[0].confidence`; checker: the decision's confidence.
@@ -156,6 +165,7 @@ fn dto(e: &EngineEvent) -> Option<EngineEventDto> {
         tracker_state: None,
         word: None,
         span_start: None,
+        places: Vec::new(),
         expected: None,
         confidence: 0.0,
         withdrawn: Vec::new(),
@@ -174,6 +184,11 @@ fn dto(e: &EngineEvent) -> Option<EngineEventDto> {
                 tracker_state: Some(name(&p.state)),
                 word: best.map(|c| word(&c.word)),
                 span_start: best.map(|c| word(&c.span.start)),
+                places: if p.observed.len() > 1 {
+                    p.observed.iter().map(|c| PlaceDto { start: word(&c.span.start), word: word(&c.word) }).collect()
+                } else {
+                    Vec::new()
+                },
                 expected: p.expected.as_ref().map(word),
                 confidence: best.map_or(0.0, |c| c.confidence),
                 withdrawn: p.withdrawn.iter().flatten().map(word).collect(),

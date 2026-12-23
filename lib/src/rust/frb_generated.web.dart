@@ -118,6 +118,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<EngineEventDto> dco_decode_list_engine_event_dto(dynamic raw);
 
   @protected
+  List<PlaceDto> dco_decode_list_place_dto(dynamic raw);
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
@@ -146,6 +149,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PassageDto dco_decode_passage_dto(dynamic raw);
+
+  @protected
+  PlaceDto dco_decode_place_dto(dynamic raw);
 
   @protected
   PrepareStatus dco_decode_prepare_status(dynamic raw);
@@ -259,6 +265,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<PlaceDto> sse_decode_list_place_dto(SseDeserializer deserializer);
+
+  @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
@@ -291,6 +300,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PassageDto sse_decode_passage_dto(SseDeserializer deserializer);
+
+  @protected
+  PlaceDto sse_decode_place_dto(SseDeserializer deserializer);
 
   @protected
   PrepareStatus sse_decode_prepare_status(SseDeserializer deserializer);
@@ -429,6 +441,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_place_dto(List<PlaceDto> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
@@ -469,6 +484,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_passage_dto(PassageDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_place_dto(PlaceDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_prepare_status(PrepareStatus self, SseSerializer serializer);

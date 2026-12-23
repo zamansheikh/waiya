@@ -150,14 +150,15 @@ class ReaderController extends ChangeNotifier {
   /// An ayah the view should scroll to after the next rebuild (a new surah, a tapped mistake).
   int? scrollToAyah;
 
-  /// The word the view should bring into sight, set by the word widgets when they become current.
-  void Function(Object context)? revealHandler;
-
-  /// Called after the reciter's place moves to [WordRef]. The view uses it to scroll to a place whose words are not
-  /// built yet (the reciter started far down the page or skipped ahead), which [revealHandler] cannot see.
+  /// Called after the reciter's settled place moves to [WordRef]: the view brings it into sight.
   void Function(WordRef word)? onCurrentChanged;
 
+  /// Whether a word is on screen now, answered by the view. A guess lights only words the reciter is looking at.
+  bool Function(int idx)? isInView;
+
   final ValueNotifier<ReaderPhase> phase = ValueNotifier(ReaderPhase.idle);
+
+  /// What to tell the reciter about the search, steadier than the engine's own state (see [_showState]).
   final ValueNotifier<TrackerState?> tracker = ValueNotifier(null);
   final ValueNotifier<double> level = ValueNotifier(-100);
   final ValueNotifier<Duration> elapsed = ValueNotifier(Duration.zero);
@@ -169,6 +170,13 @@ class ReaderController extends ChangeNotifier {
   /// The words of [_recited] lit while the place was still a guess (not `locked`): taken down again if the reciter turns
   /// out to be elsewhere.
   final Set<int> _guessed = {};
+
+  /// The engine has been sure of the place at least once in this session.
+  bool _settled = false;
+
+  /// A guess was shown and proved wrong: no other is shown before the place is settled, so the page can't flicker
+  /// between them.
+  bool _guessFailed = false;
   int? _current;
   int? _lastIdx;
   final Map<int, MarkKind> _marks = {};
@@ -303,6 +311,8 @@ class ReaderController extends ChangeNotifier {
   Future<void> start({WordRef? focus}) async {
     if (phase.value != ReaderPhase.idle) return;
     _clearProgress();
+    _settled = false;
+    _guessFailed = false;
     tracker.value = TrackerState.acquiring;
     elapsed.value = Duration.zero;
     level.value = -100;
@@ -361,16 +371,17 @@ class ReaderController extends ChangeNotifier {
   }
 
   void _onPosition(PositionUpdate p) {
-    tracker.value = p.state;
+    _showState(p.state);
     for (final w in p.withdrawn) {
       final i = _layout.indexOf(w);
       if (i != null && _recited.remove(i)) _refresh(i);
     }
+    // Until the engine is sure, the page stays where it is: a few words can fit many surahs, and the best of them changes
+    // from word to word.
+    if (p.state != TrackerState.locked) return _onGuess(p);
+    _settled = true;
     final word = p.word;
-    if (word == null) {
-      if (p.state != TrackerState.locked) _dropGuesses();
-      return;
-    }
+    if (word == null) return;
     if (word.surah != surah) {
       if (_passage != null) return _dropGuesses();
       showSurah(word.surah, focusAyah: word.ayah);
@@ -379,22 +390,17 @@ class ReaderController extends ChangeNotifier {
     if (idx == null) return;
     final start = _runStart(p.spanStart, idx);
     _dropGuesses(keepFrom: start, keepTo: idx);
-    final locked = p.state == TrackerState.locked;
-    if (locked) _guessed.clear();
+    final guessed = _guessed.isNotEmpty;
+    _guessed.clear();
     final old = _current;
     _current = idx;
     _lastIdx = idx;
     // Every word of the run, not just the last: one the engine wasn't sure of has no event of its own.
     for (var i = start; i <= idx; i++) {
-      if (_recited.add(i)) {
-        if (!locked) _guessed.add(i);
-      } else if (i != idx) {
-        continue;
-      }
-      _refresh(i);
+      if (_recited.add(i) || i == idx) _refresh(i);
     }
     if (old != null && old != idx) _refresh(old);
-    if (old != idx) onCurrentChanged?.call(word);
+    if (old != idx || guessed) onCurrentChanged?.call(word);
     // A skipped passage ends where the reciter turned up again.
     for (final entry in _ranges.entries) {
       final r = entry.value;
@@ -403,6 +409,54 @@ class ReaderController extends ChangeNotifier {
       }
     }
     onPlace?.call(word);
+  }
+
+  /// Before the place is settled: lights the words only if one of the places that fit is on screen, and never moves the
+  /// page. In hifz mode nothing is uncovered on a guess. After the first settled place, words wait for the next one.
+  void _onGuess(PositionUpdate p) {
+    if (_settled || _guessFailed || _hifz) return _dropGuesses();
+    final places = p.places.isNotEmpty
+        ? p.places
+        : [if (p.word != null) (start: p.spanStart ?? p.word!, word: p.word!)];
+    (int, int)? shown;
+    for (final place in places) {
+      final idx = _layout.indexOf(place.word);
+      if (idx == null || (_passage != null && (idx < _passageStart || idx > _passageEnd))) continue;
+      final start = _runStart(place.start, idx);
+      if (_guessed.isEmpty) {
+        final inView = isInView;
+        if (inView != null && !(inView(start) && inView(idx))) continue;
+      } else if (!_guessed.any((i) => i >= start && i <= idx)) {
+        continue; // Another place than the one shown.
+      }
+      shown = (start, idx);
+      break;
+    }
+    if (shown == null) {
+      _guessFailed = _guessed.isNotEmpty;
+      return _dropGuesses();
+    }
+    final (start, idx) = shown;
+    _dropGuesses(keepFrom: start, keepTo: idx);
+    final old = _current;
+    _current = idx;
+    for (var i = start; i <= idx; i++) {
+      if (_recited.add(i)) _guessed.add(i);
+      _refresh(i);
+    }
+    if (old != null && old != idx) _refresh(old);
+  }
+
+  /// The engine's state changes with every sound while it searches; the reciter is told only what matters to them. Before
+  /// the place is first settled nothing is "lost", and "several places match" stays until one is found.
+  void _showState(TrackerState s) {
+    if (s == TrackerState.locked) {
+      tracker.value = s;
+    } else if (tracker.value == TrackerState.ambiguous) {
+      if (_settled && s == TrackerState.lost) tracker.value = s;
+    } else {
+      tracker.value = s == TrackerState.lost && !_settled ? TrackerState.acquiring : s;
+    }
   }
 
   /// Where the run that ends at [idx] starts on this page: one that came in from an earlier surah starts at the top.

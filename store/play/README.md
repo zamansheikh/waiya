@@ -15,6 +15,13 @@ Everything Play Console asks for, in the order it asks. Version 1.0.0 (version c
 | `tools/compose.py` | Draws the screenshots, feature graphic and icon from phone captures |
 | `tools/make-site.py` | Writes the privacy policy page and the one-page site |
 
+## The update to 1.1.2
+
+`~/Desktop/waiya-playstore/waiya-1.1.2.aab`, version code 4, built on 24 December 2026 and signed with the same upload key.
+Only how the page follows the reciter: package name, API levels, permissions and everything downloaded or sent are as before,
+so no other answer in Play Console changes. Upload it to Production as a new release, with "Release notes for 1.1.2" from
+`listing.md`.
+
 ## The update to 1.1.1
 
 `~/Desktop/waiya-playstore/waiya-1.1.1.aab`, version code 3, built on 14 December 2026 and signed with the same upload key.
@@ -46,7 +53,7 @@ Built with `flutter build appbundle --release` on 10 December 2026 and signed wi
 | Version | 1.0.0, version code 1 |
 | Target API level | 36. Minimum 24 (Android 7.0) |
 | ABIs | arm64-v8a, armeabi-v7a, x86_64. ONNX Runtime's 32-bit x86 library is left out on purpose (`android/app/build.gradle.kts`) |
-| 16 KB page size | Every 64-bit library's LOAD segments are aligned to 16 KB or more (`llvm-readelf -l`), which is where Play asks for it; the 32-bit engine library is at 4 KB. The same in 1.1.0 and 1.1.1 |
+| 16 KB page size | Every 64-bit library's LOAD segments are aligned to 16 KB or more (`llvm-readelf -l`), which is where Play asks for it; the 32-bit engine library is at 4 KB. The same since |
 | Size | Bundle 150 MB with all three ABIs; Play serves one ABI, about 60 MB on a 64-bit ARM phone (the arm64 APK is 59.2 MB). ONNX Runtime is about half of it |
 | Permissions | `RECORD_AUDIO`, `INTERNET`, `ACCESS_NETWORK_STATE` |
 | Advertising ID permission | Not in the manifest |

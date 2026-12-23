@@ -98,13 +98,10 @@ void main() {
       c.handle(pos(1, 1, 4, span: const WordRef(1, 1, 3), state: guess));
       expect(v(1, 3).recited, isTrue);
       expect(v(1, 4).current, isTrue);
-      c.handle(pos(1, 3, 2, span: const WordRef(1, 3, 1), state: guess));
+      c.handle(pos(1, 5, 2, span: const WordRef(1, 5, 1)));
       expect(v(1, 3).recited, isFalse);
       expect(v(1, 3).pending, isTrue);
       expect(v(1, 4).current, isFalse);
-      expect(v(3, 1).recited, isTrue);
-      c.handle(pos(1, 5, 2, span: const WordRef(1, 5, 1)));
-      expect(v(3, 1).recited, isFalse);
       expect(v(5, 1).recited, isTrue);
       expect(c.recitedCount, 2);
     });
@@ -126,15 +123,75 @@ void main() {
       expect([for (var w = 1; w <= 4; w++) v(2, w).recited], [true, true, true, true]);
     });
 
-    test('hides the words it uncovered in hifz mode', () {
+    test('uncovers nothing in hifz mode', () {
       c.setPassage(const Passage(1, 2, 7));
       c.setHifz(true);
       c.phase.value = ReaderPhase.listening;
       c.handle(pos(1, 3, 1, span: const WordRef(1, 3, 1), state: guess));
-      expect(v(3, 1).hidden, isFalse);
+      expect(v(3, 1).hidden, isTrue);
       c.handle(pos(1, 2, 1, span: const WordRef(1, 2, 1)));
       expect(v(3, 1).hidden, isTrue);
       expect(v(2, 1).hidden, isFalse);
+    });
+
+    test('never turns the page, and is not remembered as the place reached', () {
+      final places = <WordRef>[];
+      final ctl = ReaderController(quran: quran, engine: FakeRecitationEngine(), surah: 36, onPlace: places.add);
+      addTearDown(ctl.dispose);
+      var rebuilt = 0;
+      ctl.addListener(() => rebuilt++);
+      for (final s in [1, 2, 4, 44, 97]) {
+        ctl.handle(pos(s, 1, 2, span: WordRef(s, 1, 1), state: guess));
+        expect(ctl.surah, 36);
+      }
+      expect((rebuilt, places.length, ctl.recitedCount), (0, 0, 0));
+      ctl.handle(pos(97, 1, 5, span: const WordRef(97, 1, 1)));
+      expect((ctl.surah, rebuilt, places.length, ctl.recitedCount), (97, 1, 1, 5));
+    });
+
+    test('lights the place on screen among all that fit', () {
+      final ctl = ReaderController(quran: quran, engine: FakeRecitationEngine(), surah: 3)..isInView = (i) => i < 40;
+      addTearDown(ctl.dispose);
+      ctl.handle(
+        const PositionUpdate(
+          timeMs: 0,
+          state: guess,
+          word: WordRef(2, 1, 1),
+          spanStart: WordRef(2, 1, 1),
+          places: [
+            (start: WordRef(2, 1, 1), word: WordRef(2, 1, 1)),
+            (start: WordRef(3, 190, 1), word: WordRef(3, 190, 1)),
+            (start: WordRef(3, 1, 1), word: WordRef(3, 1, 1)),
+          ],
+        ),
+      );
+      expect(ctl.surah, 3);
+      expect(ctl.currentWord, const WordRef(3, 1, 1), reason: '3:190 is out of sight');
+      expect(ctl.recitedCount, 1);
+    });
+
+    test('that fell is not followed by another before the place is settled', () {
+      c.handle(pos(1, 1, 3, span: const WordRef(1, 1, 3), state: guess));
+      c.handle(pos(1, 3, 1, span: const WordRef(1, 3, 1), state: guess));
+      expect(c.recitedCount, 0);
+      c.handle(pos(1, 1, 3, span: const WordRef(1, 1, 3), state: guess));
+      expect(c.recitedCount, 0);
+      c.handle(pos(1, 3, 2, span: const WordRef(1, 3, 1)));
+      expect(c.recitedCount, 2);
+    });
+
+    test('the status stays calm while the place is searched', () {
+      final said = <TrackerState?>[];
+      c.tracker.addListener(() => said.add(c.tracker.value));
+      const lost = PositionUpdate(timeMs: 0, state: TrackerState.lost);
+      c.handle(lost);
+      c.handle(pos(2, 1, 1, state: guess));
+      c.handle(lost);
+      c.handle(pos(3, 1, 1, state: TrackerState.acquiring));
+      c.handle(pos(4, 1, 1, state: guess));
+      c.handle(pos(1, 2, 1));
+      c.handle(lost);
+      expect(said, [TrackerState.acquiring, guess, TrackerState.locked, TrackerState.lost]);
     });
   });
 

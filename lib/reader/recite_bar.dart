@@ -162,7 +162,7 @@ class _PulsePainter extends CustomPainter {
   bool shouldRepaint(_PulsePainter old) => true;
 }
 
-/// "Finding your place…" / "Following" / "Two places match" / "Lost", and the elapsed time.
+/// "Finding your place…" / "Following" / "Several places match" / "Lost", and the elapsed time.
 class TrackerChip extends StatelessWidget {
   const TrackerChip({super.key, required this.controller, this.onResume});
 
@@ -172,7 +172,7 @@ class TrackerChip extends StatelessWidget {
   static (String, IconData) describe(TrackerState s) => switch (s) {
     TrackerState.acquiring => ('Finding your place…', Icons.search_rounded),
     TrackerState.locked => ('Following', Icons.hearing_rounded),
-    TrackerState.ambiguous => ('Two places match', Icons.alt_route_rounded),
+    TrackerState.ambiguous => ('Several places match, keep reciting', Icons.alt_route_rounded),
     TrackerState.lost => ('Lost — tap to resume', Icons.refresh_rounded),
   };
 
@@ -227,10 +227,14 @@ class TrackerChip extends StatelessWidget {
           children: [
             Icon(icon, size: 17, color: color),
             const SizedBox(width: 7),
-            Text(
-              label,
-              key: const Key('tracker-label'),
-              style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13),
+            Flexible(
+              child: Text(
+                label,
+                key: const Key('tracker-label'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13),
+              ),
             ),
             const SizedBox(width: 10),
             ValueListenableBuilder<Duration>(

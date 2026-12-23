@@ -60,6 +60,12 @@ CREDITS
 Waiya follows your recitation with a port of the open-source Tilawa engine (MIT). The listening model is Tilawa's v3 model (CC BY 4.0). The Quran text is from the Tanzil Project. The recitations you can listen to are from EveryAyah.com. The full credits are in the app.
 ```
 
+## Release notes for 1.1.2 (500 characters at most)
+
+```
+Smoother: when the first words you recite are found in many surahs, the page now stays still instead of jumping between them. It tells you several places match, and once Waiya is sure, it turns to the right ayah in one smooth step, with every word you said lit. Going to an ayah deep in a long surah is also much faster.
+```
+
 ## Release notes for 1.1.1 (500 characters at most)
 
 ```

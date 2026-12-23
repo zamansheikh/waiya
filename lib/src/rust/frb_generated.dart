@@ -852,24 +852,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EngineEventDto dco_decode_engine_event_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 15)
-      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
+    if (arr.length != 16)
+      throw Exception('unexpected arr length: expect 16 but see ${arr.length}');
     return EngineEventDto(
       kind: dco_decode_String(arr[0]),
       timeMs: dco_decode_f_64(arr[1]),
       trackerState: dco_decode_opt_String(arr[2]),
       word: dco_decode_opt_box_autoadd_word_dto(arr[3]),
       spanStart: dco_decode_opt_box_autoadd_word_dto(arr[4]),
-      expected: dco_decode_opt_box_autoadd_word_dto(arr[5]),
-      confidence: dco_decode_f_64(arr[6]),
-      withdrawn: dco_decode_list_word_dto(arr[7]),
-      id: dco_decode_opt_String(arr[8]),
-      checkerState: dco_decode_opt_String(arr[9]),
-      errorClass: dco_decode_opt_String(arr[10]),
-      location: dco_decode_opt_box_autoadd_word_dto(arr[11]),
-      expectedPhonemes: dco_decode_opt_String(arr[12]),
-      observedPhonemes: dco_decode_opt_String(arr[13]),
-      due: dco_decode_bool(arr[14]),
+      places: dco_decode_list_place_dto(arr[5]),
+      expected: dco_decode_opt_box_autoadd_word_dto(arr[6]),
+      confidence: dco_decode_f_64(arr[7]),
+      withdrawn: dco_decode_list_word_dto(arr[8]),
+      id: dco_decode_opt_String(arr[9]),
+      checkerState: dco_decode_opt_String(arr[10]),
+      errorClass: dco_decode_opt_String(arr[11]),
+      location: dco_decode_opt_box_autoadd_word_dto(arr[12]),
+      expectedPhonemes: dco_decode_opt_String(arr[13]),
+      observedPhonemes: dco_decode_opt_String(arr[14]),
+      due: dco_decode_bool(arr[15]),
     );
   }
 
@@ -896,6 +897,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<EngineEventDto> dco_decode_list_engine_event_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_engine_event_dto).toList();
+  }
+
+  @protected
+  List<PlaceDto> dco_decode_list_place_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_place_dto).toList();
   }
 
   @protected
@@ -978,6 +985,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       surah: dco_decode_u_16(arr[0]),
       fromAyah: dco_decode_u_16(arr[1]),
       toAyah: dco_decode_u_16(arr[2]),
+    );
+  }
+
+  @protected
+  PlaceDto dco_decode_place_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return PlaceDto(
+      start: dco_decode_word_dto(arr[0]),
+      word: dco_decode_word_dto(arr[1]),
     );
   }
 
@@ -1226,6 +1245,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_trackerState = sse_decode_opt_String(deserializer);
     var var_word = sse_decode_opt_box_autoadd_word_dto(deserializer);
     var var_spanStart = sse_decode_opt_box_autoadd_word_dto(deserializer);
+    var var_places = sse_decode_list_place_dto(deserializer);
     var var_expected = sse_decode_opt_box_autoadd_word_dto(deserializer);
     var var_confidence = sse_decode_f_64(deserializer);
     var var_withdrawn = sse_decode_list_word_dto(deserializer);
@@ -1242,6 +1262,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       trackerState: var_trackerState,
       word: var_word,
       spanStart: var_spanStart,
+      places: var_places,
       expected: var_expected,
       confidence: var_confidence,
       withdrawn: var_withdrawn,
@@ -1284,6 +1305,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <EngineEventDto>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_engine_event_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<PlaceDto> sse_decode_list_place_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PlaceDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_place_dto(deserializer));
     }
     return ans_;
   }
@@ -1403,6 +1436,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       fromAyah: var_fromAyah,
       toAyah: var_toAyah,
     );
+  }
+
+  @protected
+  PlaceDto sse_decode_place_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_start = sse_decode_word_dto(deserializer);
+    var var_word = sse_decode_word_dto(deserializer);
+    return PlaceDto(start: var_start, word: var_word);
   }
 
   @protected
@@ -1661,6 +1702,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.trackerState, serializer);
     sse_encode_opt_box_autoadd_word_dto(self.word, serializer);
     sse_encode_opt_box_autoadd_word_dto(self.spanStart, serializer);
+    sse_encode_list_place_dto(self.places, serializer);
     sse_encode_opt_box_autoadd_word_dto(self.expected, serializer);
     sse_encode_f_64(self.confidence, serializer);
     sse_encode_list_word_dto(self.withdrawn, serializer);
@@ -1696,6 +1738,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_engine_event_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_place_dto(
+    List<PlaceDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_place_dto(item, serializer);
     }
   }
 
@@ -1803,6 +1857,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_16(self.surah, serializer);
     sse_encode_u_16(self.fromAyah, serializer);
     sse_encode_u_16(self.toAyah, serializer);
+  }
+
+  @protected
+  void sse_encode_place_dto(PlaceDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_word_dto(self.start, serializer);
+    sse_encode_word_dto(self.word, serializer);
   }
 
   @protected

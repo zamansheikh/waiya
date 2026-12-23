@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -33,13 +35,15 @@ class ReaderScreen extends StatefulWidget {
   State<ReaderScreen> createState() => _ReaderScreenState();
 }
 
-class _ReaderScreenState extends State<ReaderScreen> {
+class _ReaderScreenState extends State<ReaderScreen> with SingleTickerProviderStateMixin {
   ReaderController? _ctl;
   final _scroll = ScrollController();
   final _chunkKeys = <int, GlobalKey>{};
-  final _chunkHeights = <int, double>{};
-  GlobalKey? _anchorKey;
-  int? _anchorAyah;
+
+  /// The paragraph the page is laid out from, up and down: going to an ayah builds only what is around it, not everything
+  /// between here and there (thousands of words in al-Baqarah). [_layouts] tells one such layout from the next.
+  int _center = 0;
+  int _layouts = 0;
   DateTime _pausedUntil = DateTime.fromMillisecondsSinceEpoch(0);
   final _following = ValueNotifier<bool>(true);
   Timer? _resumeTimer;
@@ -80,12 +84,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
         AyahPlayer(source: EveryAyahCache.shared, out: JustAudioOut.new, ayahCount: (s) => scope.quran.ayahs(s).length);
     _player.addListener(_onPlayer);
     ctl.setHifz(scope.settings.hifzDefault);
-    ctl.revealHandler = (c) => _reveal(c as BuildContext);
+    ctl.isInView = _isInView;
     ctl.onCurrentChanged = _currentChanged;
     ctl.addListener(_structure);
     _shownSurah = widget.surah;
     final target = widget.initialAyah;
-    if (target != null && target > 1) ctl.scrollToAyah = target;
+    if (target != null && target > 1) {
+      ctl.scrollToAyah = target;
+      _center = ctl.layout.chunkOfAyah(target).clamp(0, ctl.layout.chunks.length - 1);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       scope.settings.remember(widget.surah, widget.initialAyah ?? 1);
       _consumeScroll(animate: false);
@@ -100,6 +107,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
     _resumeTimer?.cancel();
     _ctl?.removeListener(_structure);
     _ctl?.dispose();
+    _leavingFade.dispose();
+    _leaving?.dispose();
     _scroll.dispose();
     _following.dispose();
     super.dispose();
@@ -111,8 +120,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
     if (!mounted) return;
     if (_player.active && _player.surah != ctl.surah) unawaited(_player.stop());
     if (_shownSurah != null && _shownSurah != ctl.surah && _scroll.hasClients) {
-      _scroll.jumpTo(0);
-      _chunkHeights.clear();
+      _shownSurah = ctl.surah;
+      final ayah = ctl.scrollToAyah ?? 1;
+      ctl.scrollToAyah = null;
+      _pausedUntil = DateTime.fromMillisecondsSinceEpoch(0);
+      _holdPage();
+      _layOutFrom(ctl.layout.chunkOfAyah(ayah));
+      unawaited(_turnTo(ctl.layout.index(ayah, 1)));
+      return;
     }
     _shownSurah = ctl.surah;
     setState(() {});
@@ -123,26 +138,20 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   GlobalKey _chunkKey(int i) => _chunkKeys.putIfAbsent(i, GlobalKey.new);
 
-  /// Where [chunk] should be: counted from the built chunk nearest to it, whose place is known, and the mean height of
-  /// the chunks measured so far. Each jump to it builds chunks nearer to the target, so the next estimate is better.
-  double _estimateOffset(int chunk) {
-    final known = _chunkHeights.values;
-    final avg = known.isEmpty ? 430.0 : known.reduce((a, b) => a + b) / known.length;
-    (int, double, double)? nearest; // its index, top and height
-    for (var i = 0; i < ctl.layout.chunks.length; i++) {
-      final ro = _chunkKeys[i]?.currentContext?.findRenderObject();
-      if (ro is! RenderBox || !ro.attached || !ro.hasSize) continue;
-      if (nearest != null && (nearest.$1 - chunk).abs() <= (i - chunk).abs()) continue;
-      nearest = (i, RenderAbstractViewport.of(ro).getOffsetToReveal(ro, 0).offset, ro.size.height);
-    }
-    final (from, y, height) = nearest ?? (0, 300.0, avg);
-    // Down the page, from its end: one far taller than the mean would otherwise be landed in again and again.
-    return from < chunk ? y + height + (chunk - from - 1) * avg : y - (from - chunk) * avg;
+  /// Lays the page out again with [chunk] at its top. Every word is built anew: one kept from the page before would fade
+  /// from its old colours.
+  void _layOutFrom(int chunk) {
+    _chunkKeys.clear();
+    setState(() {
+      _center = chunk.clamp(0, ctl.layout.chunks.length - 1);
+      _layouts++;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   /// The ayah about a quarter of the way down the page now, or null at the top of the surah.
   int? _ayahInView() {
-    if (!_scroll.hasClients || _scroll.position.pixels < 200) return null;
+    if (!_scroll.hasClients || _scroll.position.pixels < _scroll.position.minScrollExtent + 200) return null;
     final line = _scroll.position.viewportDimension * 0.22;
     for (var i = 0; i < ctl.layout.chunks.length; i++) {
       final ro = _chunkKeys[i]?.currentContext?.findRenderObject();
@@ -164,7 +173,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
     if (before == (settings.textSize, settings.pronunciation)) return;
     await PronunciationText.load(settings.pronunciation);
     if (!mounted) return;
-    _chunkHeights.clear();
     if (ayah != null) await _scrollToAyah(ayah, animate: false);
   }
 
@@ -176,52 +184,148 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 
   Future<void> _scrollToAyah(int ayah, {required bool animate}) async {
-    if (!_scroll.hasClients) return;
-    final chunk = ctl.layout.chunkOfAyah(ayah);
-    if (chunk < 0) return;
-    setState(() {
-      _anchorAyah = ayah;
-      _anchorKey = GlobalKey();
-    });
+    if (!_scroll.hasClients || ayah < 1 || ayah > ctl.layout.ayahCount) return;
     _pausedUntil = DateTime.fromMillisecondsSinceEpoch(0);
-    final duration = animate && !context.reduceMotion ? const Duration(milliseconds: 450) : Duration.zero;
-    for (var attempt = 0; attempt < 12 && mounted; attempt++) {
-      await WidgetsBinding.instance.endOfFrame;
-      final c = _anchorKey?.currentContext;
-      if (c != null && c.mounted) {
-        await Scrollable.ensureVisible(c, alignment: 0.22, duration: duration, curve: Curves.easeInOutCubic);
-        return;
-      }
-      final target = _estimateOffset(chunk).clamp(0.0, _scroll.position.maxScrollExtent);
-      _scroll.jumpTo(target);
+    final idx = ctl.layout.index(ayah, 1);
+    final element = _wordElement(idx);
+    if (element != null && animate && !_turning) {
+      final duration = context.motion(const Duration(milliseconds: 450));
+      return Scrollable.ensureVisible(element, alignment: 0.22, duration: duration, curve: Curves.easeInOutCubic);
     }
+    if (animate) _holdPage();
+    return _turnTo(idx);
   }
 
-  /// Counts the word widgets' requests to be brought into sight, so [_currentChanged] can tell whether one came.
-  int _reveals = 0;
+  /// The word's element, if it is built.
+  Element? _wordElement(int idx) {
+    final chunk = ctl.layout.chunkOfAyah(ctl.layout.ref(idx).ayah);
+    final root = _chunkKeys[chunk]?.currentContext as Element?;
+    Element? found;
+    void visit(Element e) {
+      if (found != null) return;
+      final w = e.widget;
+      if (w is WordView) {
+        if (w.index == idx) found = e;
+        return;
+      }
+      e.visitChildElements(visit);
+    }
 
-  /// The reciter's place moved. A built word asks to be revealed itself, in a post-frame callback registered before this
-  /// one; when none asked, the word isn't built (far below or above), so scroll to its ayah instead.
+    if (root != null && root.mounted) root.visitChildElements(visit);
+    return found;
+  }
+
+  /// Whether a word is on screen, clear of the controls over the bottom of the page.
+  bool _isInView(int idx) {
+    final ro = _wordElement(idx)?.renderObject;
+    if (ro is! RenderBox || !ro.attached || !ro.hasSize || !_scroll.hasClients) return false;
+    final pos = _scroll.position;
+    final top = RenderAbstractViewport.of(ro).getOffsetToReveal(ro, 0).offset - pos.pixels;
+    return top >= 0 && top + ro.size.height <= pos.viewportDimension - (_cover - _barClearTop);
+  }
+
+  // --- turning the page ---
+
+  /// A picture of the page being left. It stands in for the new one until that has found its place, then the two cross: the reciter
+  /// sees one page become another, not the frames in which a long surah is searched for the ayah.
+  ui.Image? _leaving;
+  late final AnimationController _leavingFade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+    value: 1,
+  );
+  late final Animation<double> _arriving = _leavingFade.drive(CurveTween(curve: Curves.easeInOut));
+  late final Animation<double> _departing = _leavingFade.drive(
+    Tween(begin: 1.0, end: 0.0).chain(CurveTween(curve: Curves.easeInOut)),
+  );
+  final _pageKey = GlobalKey();
+  int _turns = 0;
+  bool _turning = false;
+
+  /// Takes the picture. Before the page changes: it is what was last drawn.
+  void _holdPage() {
+    final ro = _pageKey.currentContext?.findRenderObject();
+    ui.Image? picture;
+    if (ro is RenderRepaintBoundary && ro.hasSize) {
+      try {
+        picture = ro.toImageSync(pixelRatio: MediaQuery.devicePixelRatioOf(context));
+      } catch (_) {
+        // Not drawn yet: there is nothing to hold.
+      }
+    }
+    _leavingFade.stop();
+    _leavingFade.value = 0;
+    final old = _leaving;
+    setState(() => _leaving = picture);
+    // The frame on screen may still draw it.
+    if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
+
+  /// Puts [idx] (or the word the reciter has reached by then) in sight under the held picture, then lets that fade.
+  Future<void> _turnTo(int idx) async {
+    final turn = ++_turns;
+    _turning = true;
+    var above = false; // Laid out from above the word, which is then a little way down.
+    for (var attempt = 0; attempt < 20; attempt++) {
+      if (!_scroll.hasClients) break;
+      final now = ctl.sessionActive ? ctl.currentWord : null;
+      final at = now == null ? idx : ctl.layout.indexOf(now)!;
+      if (!above && _wordElement(at) == null) _layOutFrom(ctl.layout.chunkOfAyah(ctl.layout.ref(at).ayah));
+      WidgetsBinding.instance.scheduleFrame();
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || turn != _turns) return;
+      final pos = _scroll.position;
+      if (_center > 0 && pos.maxScrollExtent < pos.viewportDimension * 0.5) {
+        // Near the end of the surah: laid out from here, the page would end above the bottom of the screen.
+        _layOutFrom(_center - 1);
+        above = true;
+        continue;
+      }
+      final ro = _wordElement(at)?.renderObject;
+      if (ro == null || !ro.attached) {
+        if (above) _scroll.jumpTo(math.min(pos.pixels + pos.viewportDimension, pos.maxScrollExtent));
+        continue;
+      }
+      final viewport = RenderAbstractViewport.of(ro);
+      // Near the top of the surah, the page starts at its banner.
+      final target = viewport.getOffsetToReveal(ro, 0).offset - pos.minScrollExtent < pos.viewportDimension * 0.5
+          ? pos.minScrollExtent
+          : viewport.getOffsetToReveal(ro, 0.36).offset.clamp(pos.minScrollExtent, pos.maxScrollExtent);
+      if ((target - pos.pixels).abs() < 1) break;
+      _scroll.jumpTo(target);
+    }
+    _turning = false;
+    if (_leavingFade.value == 1) return; // Nothing was held: the page was opened, not turned.
+    if (context.reduceMotion) {
+      _leavingFade.value = 1;
+    } else {
+      await _leavingFade.forward(from: 0).orCancel.catchError((_) {});
+    }
+    if (!mounted || turn != _turns) return;
+    final old = _leaving;
+    setState(() => _leaving = null);
+    if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
+
+  /// The reciter's place moved: scrolls to it when it is near, turns the page to it when it is far.
   void _currentChanged(WordRef word) {
-    final before = _reveals;
+    if (_turning) return; // The page is on its way, and looks for the latest word itself.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _reveals != before || ctl.currentWord != word) return;
+      if (!mounted || _turning || ctl.currentWord != word || !_scroll.hasClients) return;
       if (DateTime.now().isBefore(_pausedUntil)) {
         _following.value = false;
         return;
       }
-      _scrollToAyah(word.ayah, animate: true);
+      final idx = ctl.layout.indexOf(word)!;
+      final element = _wordElement(idx);
+      if (element != null) return _reveal(element);
+      _holdPage();
+      unawaited(_turnTo(idx));
     });
     WidgetsBinding.instance.scheduleFrame();
   }
 
   void _reveal(BuildContext c) {
-    _reveals++;
-    if (!mounted || !_scroll.hasClients) return;
-    if (DateTime.now().isBefore(_pausedUntil)) {
-      _following.value = false;
-      return;
-    }
     final ro = c.findRenderObject();
     if (ro == null || !ro.attached) return;
     final viewport = RenderAbstractViewport.maybeOf(ro);
@@ -484,7 +588,29 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             onNotification: _onScroll,
                             child: ListenableBuilder(
                               listenable: scope.settings,
-                              builder: (context, _) => _page(context, surah, scope.settings.textSize),
+                              builder: (context, _) => RepaintBoundary(
+                                key: _pageKey,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    FadeTransition(
+                                      opacity: _arriving,
+                                      child: _page(context, surah, scope.settings.textSize),
+                                    ),
+                                    if (_leaving != null)
+                                      IgnorePointer(
+                                        child: FadeTransition(
+                                          opacity: _departing,
+                                          child: RawImage(
+                                            key: const Key('leaving-page'),
+                                            image: _leaving,
+                                            fit: BoxFit.fill,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -551,17 +677,21 @@ class _ReaderScreenState extends State<ReaderScreen> {
             onPressed: () => Navigator.maybePop(context),
           ),
           Expanded(
-            child: Column(
-              children: [
-                Text(
-                  surah.transliteration,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                Text(
-                  '${surah.english} · ${surah.ayahCount} ayahs',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: wc.ink.withValues(alpha: 0.6)),
-                ),
-              ],
+            child: AnimatedSwitcher(
+              duration: context.motion(const Duration(milliseconds: 320)),
+              child: Column(
+                key: ValueKey(surah.number),
+                children: [
+                  Text(
+                    surah.transliteration,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    '${surah.english} · ${surah.ayahCount} ayahs',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: wc.ink.withValues(alpha: 0.6)),
+                  ),
+                ],
+              ),
             ),
           ),
           IconButton(icon: const Icon(Icons.text_fields_rounded), tooltip: 'Text size', onPressed: _openSettings),
@@ -599,8 +729,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
         child: banner,
       );
     }
+    final center = ValueKey(('from', _layouts));
     return CustomScrollView(
       controller: _scroll,
+      center: _center == 0 ? null : center,
       physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
       slivers: [
         SliverToBoxAdapter(
@@ -643,35 +775,21 @@ class _ReaderScreenState extends State<ReaderScreen> {
             ),
           ),
         ),
+        if (_center > 0)
+          SliverPadding(
+            key: ValueKey(('above', _layouts)),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            sliver: SliverList.builder(
+              itemCount: _center,
+              itemBuilder: (context, i) => _chunk(_center - 1 - i, fontSize, said),
+            ),
+          ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+          key: center,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           sliver: SliverList.builder(
-            itemCount: layout.chunks.length,
-            findChildIndexCallback: null,
-            itemBuilder: (context, i) {
-              final chunk = layout.chunks[i];
-              final key = _chunkKey(i);
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                final h = key.currentContext?.size?.height;
-                if (h != null) _chunkHeights[i] = h;
-              });
-              return Padding(
-                key: key,
-                padding: const EdgeInsets.only(bottom: 6),
-                child: ChunkView(
-                  controller: ctl,
-                  chunk: chunk,
-                  fontSize: fontSize,
-                  pronunciation: said,
-                  anchorAyah: _anchorAyah != null && _anchorAyah! >= chunk.fromAyah && _anchorAyah! <= chunk.toAyah
-                      ? _anchorAyah
-                      : null,
-                  anchorKey: _anchorKey,
-                  onWordTap: _onWordTap,
-                  onMarkerTap: _onMarkerTap,
-                ),
-              );
-            },
+            itemCount: layout.chunks.length - _center,
+            itemBuilder: (context, i) => _chunk(_center + i, fontSize, said),
           ),
         ),
         // Room below the last ayah as tall as the controls over it, less their clear top edge, so the last ayah can rise
@@ -680,6 +798,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
       ],
     );
   }
+
+  Widget _chunk(int i, double fontSize, PronunciationText? said) => Padding(
+    key: _chunkKey(i),
+    padding: const EdgeInsets.only(bottom: 6),
+    child: ChunkView(
+      controller: ctl,
+      chunk: ctl.layout.chunks[i],
+      fontSize: fontSize,
+      pronunciation: said,
+      onWordTap: _onWordTap,
+      onMarkerTap: _onMarkerTap,
+    ),
+  );
 
   Widget _bottomBar(BuildContext context) {
     final wc = context.wc;

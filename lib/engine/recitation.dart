@@ -64,6 +64,9 @@ sealed class RecitationEvent {
   final int timeMs;
 }
 
+/// A place that fits what was heard so far, from its first word to its last.
+typedef Place = ({WordRef start, WordRef word});
+
 /// Where the reciter is (upstream `PositionEvent`).
 class PositionUpdate extends RecitationEvent {
   const PositionUpdate({
@@ -71,6 +74,7 @@ class PositionUpdate extends RecitationEvent {
     required this.state,
     this.word,
     this.spanStart,
+    this.places = const [],
     this.expected,
     this.confidence = 0,
     this.withdrawn = const [],
@@ -84,6 +88,9 @@ class PositionUpdate extends RecitationEvent {
   /// Where the run that ends at [word] started: upstream's `observed[0].span.start`, or an earlier word the reciter was
   /// heard saying before the engine found the place (crates/tilawa-engine/src/lookback.rs).
   final WordRef? spanStart;
+
+  /// While several places fit ([TrackerState.ambiguous]): all of them, best first. [word] and [spanStart] are the first.
+  final List<Place> places;
 
   /// In a memorization session, the word the reciter should be on.
   final WordRef? expected;
@@ -156,7 +163,7 @@ class SessionSummary {
   final List<MistakeUpdate> mistakes;
   final Duration duration;
 
-  /// The last word heard, to offer "continue from here".
+  /// The last word the engine was sure of, to offer "continue from here".
   final WordRef? lastWord;
 }
 

@@ -51,6 +51,12 @@ github.com/yazinsai/tilawa). Read `README.md` and `docs/PLAN.md` first; this fil
 - Every surah counts its words from 0 (`SurahLayout`), so a word widget must compare what it listens to, not its index, to
   know the page changed (`_WordViewState.didUpdateWidget`). `test/reader_follow_test.dart` recites one surah with another
   on the page.
+- The page moves only on a `locked` position (`ReaderController._onPosition`). While several places fit, a guess may light
+  words already on screen, once, and nothing else (`_onGuess`). On 343 real recitations (24 December 2026) the first
+  locked surah was always the right one; every rule tried for moving sooner turned to a wrong surah in some of them.
+- Going far is a page turn (`_holdPage`, `_turnTo` in `reader_screen.dart`): a picture of the old page stands in until the
+  new one has found its place. The list is laid out from the target paragraph (`_center`), never scrolled to by jumping,
+  which builds every word on the way.
 - `crates/tilawa-engine/src/lookback.rs` is the one engine module that is not a port (`docs/PORT.md`, "Beside the port").
   Keep such additions out of the engine's events, or the parity check stops meaning anything.
 

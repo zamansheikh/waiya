@@ -8,7 +8,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `dto`, `dtos`, `name`, `word`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Loads the model and the reference for every later session (once; later calls with the same paths do nothing).
 Future<void> loadEngine({
@@ -55,6 +55,9 @@ class EngineEventDto {
   final WordDto? word;
   final WordDto? spanStart;
 
+  /// position: every place that still fits, best first, while there are several (`ambiguous`); else empty.
+  final List<PlaceDto> places;
+
   /// position, memorization: the word the reciter should be on.
   final WordDto? expected;
 
@@ -82,6 +85,7 @@ class EngineEventDto {
     this.trackerState,
     this.word,
     this.spanStart,
+    required this.places,
     this.expected,
     required this.confidence,
     required this.withdrawn,
@@ -101,6 +105,7 @@ class EngineEventDto {
       trackerState.hashCode ^
       word.hashCode ^
       spanStart.hashCode ^
+      places.hashCode ^
       expected.hashCode ^
       confidence.hashCode ^
       withdrawn.hashCode ^
@@ -122,6 +127,7 @@ class EngineEventDto {
           trackerState == other.trackerState &&
           word == other.word &&
           spanStart == other.spanStart &&
+          places == other.places &&
           expected == other.expected &&
           confidence == other.confidence &&
           withdrawn == other.withdrawn &&
@@ -157,6 +163,25 @@ class PassageDto {
           surah == other.surah &&
           fromAyah == other.fromAyah &&
           toAyah == other.toAyah;
+}
+
+/// A place that fits what was heard: the run's first word and its last.
+class PlaceDto {
+  final WordDto start;
+  final WordDto word;
+
+  const PlaceDto({required this.start, required this.word});
+
+  @override
+  int get hashCode => start.hashCode ^ word.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlaceDto &&
+          runtimeType == other.runtimeType &&
+          start == other.start &&
+          word == other.word;
 }
 
 /// A word: surah, ayah and word, all from 1.

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:waiya/data/pronunciation.dart';
 import 'package:waiya/data/quran.dart';
@@ -65,7 +64,6 @@ class _WordViewState extends State<WordView> with TickerProviderStateMixin {
     _listenable = widget.controller.visualOf(widget.index);
     _v = _listenable.value;
     _listenable.addListener(_changed);
-    if (_v.current) _requestReveal();
   }
 
   @override
@@ -88,12 +86,6 @@ class _WordViewState extends State<WordView> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  void _requestReveal() {
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.controller.revealHandler?.call(context);
-    });
-  }
-
   void _changed() {
     final n = _listenable.value;
     final old = _v;
@@ -111,7 +103,6 @@ class _WordViewState extends State<WordView> with TickerProviderStateMixin {
       _shake!.forward(from: 0);
     }
     setState(() => _v = n);
-    if (n.current && !old.current) _requestReveal();
   }
 
   void _togglePeek() {
@@ -326,8 +317,6 @@ class ChunkView extends StatelessWidget {
     required this.chunk,
     required this.fontSize,
     this.pronunciation,
-    this.anchorAyah,
-    this.anchorKey,
     this.onWordTap,
     this.onMarkerTap,
   });
@@ -339,9 +328,6 @@ class ChunkView extends StatelessWidget {
   /// Written under each word when given.
   final PronunciationText? pronunciation;
 
-  /// The ayah whose first word carries [anchorKey], so the view can scroll to it.
-  final int? anchorAyah;
-  final GlobalKey? anchorKey;
   final void Function(int index)? onWordTap;
   final void Function(int ayah)? onMarkerTap;
 
@@ -356,7 +342,7 @@ class ChunkView extends StatelessWidget {
         final i = layout.ayahStarts[a - 1] + w;
         children.add(
           WordView(
-            key: a == anchorAyah && w == 0 && anchorKey != null ? anchorKey : ValueKey(i),
+            key: ValueKey(i),
             controller: controller,
             index: i,
             text: words[w],
